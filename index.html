@@ -530,7 +530,20 @@ V['nhan-su']=()=>{
   <section class="band"><h2>Nhân sự (${S.emps.length})</h2><datalist id="teamList">${teams.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
   <table class="stack"><thead><tr><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Team</th><th>Tài khoản</th><th>Thiết bị</th><th></th></tr></thead><tbody>${rows}</tbody></table></section>`;
 };
-const inviteText=i=>`Chào ${i.name}, đây là tài khoản chấm công AG MEDIA của bạn.\nLink: ${APP_URL}\nEmail: ${i.email}\nMã kích hoạt: ${i.code}\nCách làm: mở link → chọn “Kích hoạt tài khoản” → nhập email, mã kích hoạt và tự đặt mật khẩu. Nên mở bằng điện thoại bạn dùng để chấm công.`;
+const inviteText=i=>`Chào ${i.name}, đây là tài khoản chấm công AG MEDIA của bạn.
+
+Link: ${APP_URL}
+Email: ${i.email}
+Mã kích hoạt: ${i.code} (dùng 1 lần)
+
+1. Mở link bằng ĐIỆN THOẠI bạn sẽ dùng để chấm công (Safari trên iPhone, Chrome trên Android).
+2. Chọn “Kích hoạt tài khoản” → nhập email, mã kích hoạt và tự đặt mật khẩu (ít nhất 8 ký tự).
+3. Nếu có email xác nhận từ Supabase, bấm link trong email rồi quay lại đăng nhập.
+4. Chấm công: đến văn phòng → tab Chấm công → bấm “Lấy vị trí GPS” → Cho phép → Check-in. Cuối ngày bấm Check-out.
+5. Nên thêm trang ra màn hình chính: Safari → Chia sẻ → Thêm vào MH chính; Chrome → ⋮ → Thêm vào màn hình chính.
+
+Lưu ý: lần check-in đầu tiên sẽ gắn điện thoại này vào tài khoản, máy khác không chấm được. Đổi máy hoặc quên mật khẩu thì báo Admin.
+Giờ làm: 09:00 – 17:30 (T2–T6), 09:00 – 16:00 (T7).`;
 
 V['quy-dinh']=()=>{
   const c=S.cfg,dis=isAdmin()?'':'disabled';
