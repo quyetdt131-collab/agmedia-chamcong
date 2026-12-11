@@ -213,7 +213,10 @@ const fd=s=>{const d=parseYmd(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1)
 const mkey=s=>s.slice(0,7);
 const daysBetween=(a,b)=>Math.round((parseYmd(b)-parseYmd(a))/864e5);
 const num=n=>Number(n).toLocaleString('vi-VN');
-const cg=x=>Number.isInteger(x)?String(x):x.toFixed(1).replace('.',',');
+const cg=x=>String(Math.round(x*100)/100).replace('.',',');
+const LUNCH=[720,750];
+const workedMin=(tin,tout)=>{const a=Math.max(toMin(tin),540),b=toMin(tout);if(b<=a)return 0;const ov=Math.max(0,Math.min(b,LUNCH[1])-Math.max(a,LUNCH[0]));return b-a-ov};
+const hrs=m=>Math.floor(m/60)+'h'+pad(m%60);
 const RULE={paid:2,lateN:3,lateMax:15,forgot:5};
 const ROLE={employee:'Nhân viên',manager:'Quản lý',admin:'Admin'};
 const PLATS=['UpPromote','GoAffPro','Shopify Collabs','Kickbooster','Impact','Khác'];
@@ -267,7 +270,7 @@ async function loadAll(){
   S.emps=q[1].data;
   if(!S.emps.some(e=>e.id===S.view))S.view=S.self.id;
   S.att={};for(const a of q[2].data){(S.att[a.emp_id]??={})[a.work_date]={in:vnHM(a.check_in),out:vnHM(a.check_out)}}
-  S.reqs=q[3].data.map(r=>({id:r.id,emp:r.emp_id,kind:r.kind,type:r.leave_type,from:r.date_from,to:r.date_to,part:r.part||'full',date:r.forgot_date,what:r.what,tin:(r.t_in||'').slice(0,5),tout:(r.t_out||'').slice(0,5),reason:r.reason,status:r.status,at:(r.created_at||'').slice(0,10)}));
+  S.reqs=q[3].data.map(r=>({id:r.id,emp:r.emp_id,kind:r.kind,type:r.leave_type,from:r.date_from,to:r.date_to,part:r.part||'full',date:r.kind==='early'?r.date_from:r.forgot_date,what:r.what,tin:(r.t_in||'').slice(0,5),tout:(r.t_out||'').slice(0,5),reason:r.reason,status:r.status,at:(r.created_at||'').slice(0,10)}));
   S.tasks=q[4].data.map(t=>({id:t.id,title:t.title,type:t.type,emp:t.emp_id,dl:Date.parse(t.deadline),target:t.target,done:t.done,col:t.col,prio:t.prio}));
   S.projects=q[5].data.map(p=>({id:p.id,name:p.name,plat:p.plat,niche:p.niche,comm:p.comm,applied:p.applied,status:p.status,approvedAt:p.approved_at||'',link:p.link||'',emp:p.emp_id}));
   S.videos=q[6].data.map(v=>({id:v.id,date:v.vdate,ch:v.ch,link:v.link||'',proj:v.proj||'',views:v.views||0,clicks:v.clicks||0,orders:v.orders||0,emp:v.emp_id}));
@@ -283,6 +286,7 @@ function forgotUsed(emp,mk){return S.reqs.filter(r=>r.emp===emp&&r.kind==='forgo
 function leaveOn(emp,ds){const r=S.reqs.find(r=>r.emp===emp&&r.kind==='leave'&&r.status==='approved'&&r.from<=ds&&r.to>=ds);return r?{paid:r.type==='paid',part:r.from===r.to?r.part:'full'}:null}
 function attOf(emp,ds){const a=Object.assign({},(S.att[emp]||{})[ds]||{});a.fixed=false;for(const r of S.reqs){if(r.emp===emp&&r.kind==='forgot'&&r.status==='approved'&&r.date===ds){if(r.what!=='out'&&r.tin&&!a.in){a.in=r.tin;a.fixed=true}if(r.what!=='in'&&r.tout&&!a.out){a.out=r.tout;a.fixed=true}}}return a}
 const pendingForgot=(emp,ds)=>S.reqs.some(r=>r.emp===emp&&r.kind==='forgot'&&r.status==='pending'&&r.date===ds);
+const earlyOn=(emp,ds)=>S.reqs.find(r=>r.emp===emp&&r.kind==='early'&&r.status!=='rejected'&&r.date===ds);
 function evalMonth(emp,mk){
   const[y,m]=mk.split('-').map(Number),T=todayS(),days=[];let lateOk=0;
   const st={std:0,cong:0,lateOk:0,lateBad:0,early:0,missing:0,absent:0};
@@ -300,7 +304,12 @@ function evalMonth(emp,mk){
       else{
         const notes=[];let cls='ok',cong=1;
         if(a.in){const late=toMin(a.in)-sh.in;if(late>0){if(late<=RULE.lateMax&&lateOk<RULE.lateN){lateOk++;st.lateOk++;notes.push(`Muộn ${late}′ (${lateOk}/${RULE.lateN})`);cls='warn'}else{st.lateBad++;notes.push(`Muộn ${late}′ · vi phạm`);cls='bad'}}}
-        if(a.out){const e=sh.out-toMin(a.out);if(e>0){st.early++;notes.push(`Về sớm ${e}′`);cls='bad'}}
+        if(a.out){const e=sh.out-toMin(a.out);if(e>0){
+          const ex=earlyOn(emp,ds),wm=a.in?workedMin(a.in,a.out):0;cong=Math.min(1,Math.round(wm/480*100)/100);
+          const calc=`${hrs(wm)} ÷ 8 = ${cg(cong)} công`;
+          if(ex&&ex.status==='approved'){notes.push(`Về sớm có đơn · ${calc}`);if(cls==='ok')cls='warn'}
+          else if(ex){notes.push(`Về sớm · đơn chờ duyệt · ${calc}`);if(cls==='ok')cls='warn'}
+          else{st.early++;notes.push(`Về sớm ${e}′ · vi phạm · ${calc}`);cls='bad'}}}
         if(!a.in||!a.out){
           if(ds===T&&a.in){notes.unshift('Đang làm');if(cls==='ok')cls='now';cong=0}
           else{st.missing++;notes.unshift(pendingForgot(emp,ds)?'Thiếu chấm công · đơn chờ duyệt':'Thiếu chấm công');cls='bad';cong=0}
@@ -394,9 +403,9 @@ V['cham-cong']=()=>{
 function reqTable(l){
   if(!l.length)return '<p class="mut">Chưa có đơn nào.</p>';
   return `<table class="stack"><thead><tr>${isMgr()?'<th>Nhân viên</th>':''}<th>Loại đơn</th><th>Ngày</th><th>Chi tiết</th><th>Lý do</th><th>Trạng thái</th><th></th></tr></thead><tbody>${l.map(r=>{
-    const kind=r.kind==='leave'?(r.type==='paid'?'Nghỉ phép có công':'Nghỉ không lương'):'Quên chấm công';
+    const kind=r.kind==='leave'?(r.type==='paid'?'Nghỉ phép có công':'Nghỉ không lương'):r.kind==='early'?'Xin về sớm':'Quên chấm công';
     const date=r.kind==='leave'?(r.from===r.to?fd(r.from):fd(r.from)+' – '+fd(r.to)):fd(r.date);
-    const det=r.kind==='leave'?(r.from===r.to&&r.part!=='full'?(r.part==='am'?'Buổi sáng (0,5 ngày)':'Buổi chiều (0,5 ngày)'):cg(Object.values(leaveAmt(r)).reduce((a,b)=>a+b,0))+' ngày làm việc'):({in:'Check-in ',out:'Check-out ',both:'Vào – ra '}[r.what]+[r.what!=='out'?r.tin:'',r.what!=='in'?r.tout:''].filter(Boolean).join(' – '));
+    const det=r.kind==='early'?'Về lúc '+r.tout:r.kind==='leave'?(r.from===r.to&&r.part!=='full'?(r.part==='am'?'Buổi sáng (0,5 ngày)':'Buổi chiều (0,5 ngày)'):cg(Object.values(leaveAmt(r)).reduce((a,b)=>a+b,0))+' ngày làm việc'):({in:'Check-in ',out:'Check-out ',both:'Vào – ra '}[r.what]+[r.what!=='out'?r.tin:'',r.what!=='in'?r.tout:''].filter(Boolean).join(' – '));
     const s={pending:['warn','Chờ duyệt'],approved:['ok','Đã duyệt'],rejected:['bad','Từ chối']}[r.status];
     const canDecide=isMgr()&&(r.emp!==ME()||isAdmin());
     const act=r.status!=='pending'?'':(canDecide?`<button type="button" class="btn sm ok" data-act="decide" data-st="approved" data-id="${r.id}">Duyệt</button><button type="button" class="btn sm" data-act="decide" data-st="rejected" data-id="${r.id}">Từ chối</button>`:'')+(r.emp===ME()?`<button type="button" class="btn sm" data-act="cancel" data-id="${r.id}">Huỷ đơn</button>`:'');
@@ -421,6 +430,11 @@ V['don-tu']=()=>{
     <div class="row"><label>Giờ vào thực tế<input type="time" name="tin" value="09:00"></label><label>Giờ ra thực tế<input type="time" name="tout" value="17:30"></label></div>
     <label>Lý do<textarea name="reason" rows="2" placeholder="Ví dụ: điện thoại hết pin"></textarea></label>
     <p class="note" id="forgotPrev"></p><button class="btn pri">Gửi đơn quên chấm công</button></form>
+  <form class="card form" id="fEarly"><h2>Đơn xin về sớm</h2>
+    <div class="row"><label>Ngày<input type="date" name="date" value="${T}" min="${T}" required></label><label>Giờ dự kiến về<input type="time" name="time" value="15:30" required></label></div>
+    <label>Lý do<textarea name="reason" rows="2" placeholder="Ví dụ: đón con, đi khám"></textarea></label>
+    <p class="note info" id="earlyPrev"></p><button class="btn pri">Gửi đơn xin về sớm</button>
+    <p class="mut sm" style="margin:0">Ngày về sớm tính công theo giờ làm thực tế ÷ 8 (từ 09:00 đến giờ check-out, trừ 30 phút nghỉ trưa 12:00–12:30). Có đơn được duyệt thì không tính vi phạm.</p></form>
   </div></section>
   <section class="band"><div class="mhead"><h2>${isMgr()?'Đơn của bạn và nhân viên':'Đơn của tôi'}</h2>${isMgr()&&pend?`<span class="chip warn">${pend} đơn chờ bạn duyệt</span>`:''}</div>${reqTable(list)}</section>`;
 };
@@ -430,6 +444,13 @@ function leavePrev(){
   const amt=leaveAmt({from:el.from.value,to:el.to.value,part:el.part.value}),tot=Object.values(amt).reduce((a,b)=>a+b,0);
   if(!tot){out.textContent='Khoảng này không có ngày làm việc (Chủ nhật đã nghỉ sẵn).';return}
   out.textContent=`Số ngày làm việc: ${cg(tot)}. `+(el.type.value==='paid'?Object.entries(amt).map(([m,n])=>{const u=paidUsed(ME(),m);return `Tháng ${+m.slice(5)}: đã dùng ${cg(u)}/${RULE.paid} ngày phép, đơn này cần ${cg(n)}`+(u+n>RULE.paid?' → vượt hạn mức':'')}).join('; ')+'.':'Ngày nghỉ không lương không tính công.');
+}
+function earlyPrev(){
+  const f=$('#fEarly');if(!f)return;const el=f.elements,ds=el.date.value,t=el.time.value,out=$('#earlyPrev');if(!ds||!t)return;
+  const d=parseYmd(ds),sh=shift(d);if(!sh){out.textContent='Chủ nhật không có ca làm.';return}
+  if(toMin(t)>=sh.out){out.textContent=`Giờ về phải trước ${hm(sh.out)}.`;return}
+  const a=(S.att[ME()]||{})[ds]||{},tin=a.in&&toMin(a.in)>540?a.in:'09:00',wm=workedMin(tin,t),c=Math.min(1,Math.round(wm/480*100)/100);
+  out.textContent=`Làm từ ${tin} đến ${t} = ${hrs(wm)} (đã trừ nghỉ trưa) → ${hrs(wm)} ÷ 8 = ${cg(c)} công.`;
 }
 function forgotPrev(init){
   const f=$('#fForgot');if(!f)return;const el=f.elements,ds=el.date.value;if(!ds)return;
@@ -441,7 +462,7 @@ function forgotPrev(init){
 
 V['bang-cong']=()=>{
   const mk=S.month,{days,st}=evalMonth(S.view,mk),[y,m]=mk.split('-').map(Number),lead=(new Date(y,m-1,1).getDay()+6)%7;
-  const sum=[['Công chuẩn',st.std],['Công thực tế',cg(st.cong)],['Phép có công',cg(st.paid)+'/'+RULE.paid],['Muộn trong hạn mức',st.lateOk+'/'+RULE.lateN],['Muộn vi phạm',st.lateBad],['Về sớm',st.early],['Đơn quên chấm',st.forgot+'/'+RULE.forgot],['Thiếu chấm / vắng',st.missing+' / '+st.absent]];
+  const sum=[['Công chuẩn',st.std],['Công thực tế',cg(st.cong)],['Phép có công',cg(st.paid)+'/'+RULE.paid],['Muộn trong hạn mức',st.lateOk+'/'+RULE.lateN],['Muộn vi phạm',st.lateBad],['Về sớm không đơn',st.early],['Đơn quên chấm',st.forgot+'/'+RULE.forgot],['Thiếu chấm / vắng',st.missing+' / '+st.absent]];
   return `<section class="band"><div class="mhead"><button type="button" class="btn" data-act="mon" data-n="-1" aria-label="Tháng trước">‹</button><h2>Bảng công ${m}/${y} · ${esc(empName(S.view))}</h2><button type="button" class="btn" data-act="mon" data-n="1" aria-label="Tháng sau">›</button></div>
   <div class="sum">${sum.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
   <div class="cal-h">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<span>${x}</span>`).join('')}</div>
@@ -575,7 +596,7 @@ V['quy-dinh']=()=>{
     <li><b>Đi muộn:</b> được ${RULE.lateN} lần mỗi tháng, mỗi lần không quá ${RULE.lateMax} phút. Muộn quá ${RULE.lateMax} phút hoặc từ lần thứ ${RULE.lateN+1} trở đi tính vi phạm.</li>
     <li><b>Quên chấm công:</b> tối đa ${RULE.forgot} lần mỗi tháng, phải làm đơn quên check-in hoặc check-out. Đơn được duyệt thì giờ thực tế được bổ sung vào bảng công.</li>
     <li><b>Ngày thiếu giờ vào hoặc giờ ra</b> mà không có đơn được duyệt thì chưa tính công.</li>
-    <li><b>Về sớm</b> trước giờ ra tính vi phạm.</li>
+    <li><b>Về sớm:</b> ngày check-out trước giờ ra được tính công theo giờ làm thực tế ÷ 8 (ví dụ 6 giờ ÷ 8 = 0,75 công). Giờ làm tính từ 09:00 đến giờ check-out, trừ 30 phút nghỉ trưa 12:00–12:30. Có đơn xin về sớm được duyệt thì không tính vi phạm; không có đơn thì vẫn tính công như trên và ghi vi phạm.</li>
     <li><b>Vị trí và thiết bị:</b> chỉ chấm được trong bán kính ${c.radius} m quanh văn phòng AG MEDIA, trên điện thoại đã đăng ký. Giờ chấm công lấy theo máy chủ. <a href="https://www.google.com/maps?q=${c.lat},${c.lng}" target="_blank" rel="noopener">Xem vị trí trên Google Maps</a></li>
   </ol></div>
   <form class="card form" id="fCfg"><h2>Cài đặt</h2>${isAdmin()?'':'<p class="mut sm" style="margin:0">Chỉ Admin sửa được phần này.</p>'}
@@ -600,7 +621,7 @@ function render(){
   const r=route(),pend=S.reqs.filter(x=>x.status==='pending'&&x.emp!==ME()).length;
   $('#nav').innerHTML=tabs().map(([k,l])=>`<a href="#${k}" class="${k===r?'on':''}">${l}${k==='don-tu'&&isMgr()&&pend?`<i>${pend}</i>`:''}</a>`).join('');
   $('#view').innerHTML=V[r]();
-  if(r==='don-tu'){leavePrev();forgotPrev(true)}
+  if(r==='don-tu'){leavePrev();forgotPrev(true);earlyPrev()}
 }
 
 /* ===== hành động ===== */
@@ -643,6 +664,7 @@ const subs={
     const r=await run(sb.auth.signUp({email:v.email.trim(),password:v.password,options:{data:{code:v.code.trim().toUpperCase()},emailRedirectTo:APP_URL}}));
     if(!r)return;if(r.session){toast('Kích hoạt thành công!');S.view=null;await refresh()}else{S.authTab='login';render();toast('Đã kích hoạt. Mở email, bấm link xác nhận của Supabase, rồi đăng nhập bằng mật khẩu vừa đặt.',1)}},
   fLeave:async f=>{const v=Object.fromEntries(new FormData(f));if(await run(sb.rpc('submit_leave',{p_type:v.type,p_from:v.from,p_to:v.to,p_part:v.part||'full',p_reason:v.reason}),'Đã gửi đơn xin nghỉ, chờ quản lý duyệt'))refresh()},
+  fEarly:async f=>{const v=Object.fromEntries(new FormData(f));if(await run(sb.rpc('submit_early',{p_date:v.date,p_time:v.time,p_reason:v.reason}),'Đã gửi đơn xin về sớm, chờ quản lý duyệt'))refresh()},
   fForgot:async f=>{const v=Object.fromEntries(new FormData(f));if(await run(sb.rpc('submit_forgot',{p_date:v.date,p_what:v.what,p_in:v.what!=='out'?v.tin||null:null,p_out:v.what!=='in'?v.tout||null:null,p_reason:v.reason}),'Đã gửi đơn quên chấm công'))refresh()},
   fTask:async f=>{const v=Object.fromEntries(new FormData(f));const dl=new Date(v.dl);if(!v.title.trim()||isNaN(dl))return toast('Hãy nhập tên việc và hạn chót');
     if(await run(sb.from('tasks').insert({title:v.title.trim(),type:v.type,emp_id:v.emp,deadline:dl.toISOString(),target:Math.max(1,+v.target||1),prio:v.prio,created_by:ME()}),'Đã giao việc cho '+empName(v.emp)))refresh()},
@@ -666,7 +688,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   else if(t.dataset.f){S.pf[t.dataset.f]=t.value;render()}
   else if(t.closest('#fForgot')&&t.name==='date')forgotPrev(true);
 });
-document.addEventListener('input',e=>{if(e.target.closest('#fLeave'))leavePrev();else if(e.target.closest('#fForgot'))forgotPrev()});
+document.addEventListener('input',e=>{if(e.target.closest('#fLeave'))leavePrev();else if(e.target.closest('#fForgot'))forgotPrev();else if(e.target.closest('#fEarly'))earlyPrev()});
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.self)refresh()});
 setInterval(()=>{const c=$('#clock');if(c)c.textContent=fTime.format(new Date())},1000);
