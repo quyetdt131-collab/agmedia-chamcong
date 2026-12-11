@@ -18,7 +18,7 @@
    PICTURE: đồng hồ lớn + vòng bán kính GPS; lịch công tô màu; bảng Kanban
    COLOUR and TYPE: trắng, mực #14110f, xanh ultramarine #1d2bd8; Spectral tiêu đề, Inter giao diện
    LAYOUT: dải tiêu đề xanh, thanh tab, nội dung tối đa 1240px, một cột dưới 600px */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e8e8f1);--mut:light-dark(#5d6270,#9ba1b6);--line:light-dark(#e2e4ec,#262a3e);--card:light-dark(#f5f6fa,#151827);--acc:light-dark(#1d2bd8,#8d95ff);--accs:light-dark(#e9ebff,#1d2150);--ok:light-dark(#0e7646,#55d6a0);--oks:light-dark(#e2f4ea,#11321f);--warn:light-dark(#8f5400,#f3b64c);--warns:light-dark(#fff1d6,#3a2a0b);--bad:light-dark(#b42029,#ff7f85);--bads:light-dark(#fde7e7,#3d1418);--lv:light-dark(#5b3fc4,#b6a4ff);--lvs:light-dark(#efeaff,#271f4a)}
+:root{color-scheme:light dark;--hol:light-dark(#c0185b,#ff8fb8);--hols:light-dark(#fdeef4,#3d1527);--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e8e8f1);--mut:light-dark(#5d6270,#9ba1b6);--line:light-dark(#e2e4ec,#262a3e);--card:light-dark(#f5f6fa,#151827);--acc:light-dark(#1d2bd8,#8d95ff);--accs:light-dark(#e9ebff,#1d2150);--ok:light-dark(#0e7646,#55d6a0);--oks:light-dark(#e2f4ea,#11321f);--warn:light-dark(#8f5400,#f3b64c);--warns:light-dark(#fff1d6,#3a2a0b);--bad:light-dark(#b42029,#ff7f85);--bads:light-dark(#fde7e7,#3d1418);--lv:light-dark(#5b3fc4,#b6a4ff);--lvs:light-dark(#efeaff,#271f4a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -69,6 +69,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 .chip.bad{background:var(--bads);color:var(--bad);border-color:transparent}
 .chip.leave,.chip.unpaid{background:var(--lvs);color:var(--lv);border-color:transparent}
 .chip.now{background:var(--accs);color:var(--acc);border-color:transparent}
+.chip.hol{background:var(--hols);color:var(--hol);border-color:transparent}
 .note{background:var(--warns);color:var(--warn);padding:10px 14px;border-radius:9px;font-size:14px;margin:12px 0 0}
 .note.info{background:var(--accs);color:var(--acc)}
 .note:empty{display:none}
@@ -142,6 +143,7 @@ td input,td select{font:15px Inter,sans-serif;padding:6px 8px;border:1px solid v
 .cell.bad{background:var(--bads);border-color:transparent}.cell.bad .lb{color:var(--bad)}
 .cell.leave,.cell.unpaid{background:var(--lvs);border-color:transparent}.cell.now{background:var(--accs);border-color:transparent}
 .cell.off{opacity:.55}
+.cell.hol{background:var(--hols);border-color:transparent}.cell.hol .lb{color:var(--hol);font-weight:600}
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 @media(max-width:600px){.cell{min-height:52px}.cell .lb,.cell .tm{display:none}}
 /* giao việc */
@@ -226,7 +228,7 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 let DEVICE=store.get('agm-device');if(!DEVICE){DEVICE=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());store.set('agm-device',DEVICE)}
 
 const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}}):null;
-let S={ready:false,authTab:'login',month:mkey(todayS()),pf:{st:'',pl:''},emps:[],att:{},reqs:[],tasks:[],projects:[],videos:[],codes:[],cfg:null,self:null,view:null,editEmp:null,invite:null,confirm:null};
+let S={ready:false,authTab:'login',month:mkey(todayS()),pf:{st:'',pl:''},emps:[],att:{},reqs:[],tasks:[],projects:[],videos:[],codes:[],hol:{},cfg:null,self:null,view:null,editEmp:null,invite:null,confirm:null};
 let G={pos:null,msg:''},busy=false;
 
 function toast(m,long){const t=$('#toast');t.textContent=m;t.className='show';clearTimeout(toast.h);toast.h=setTimeout(()=>t.className='',long?7000:3500)}
@@ -263,7 +265,8 @@ async function loadAll(){
     sb.from('tasks').select('*'),
     sb.from('projects').select('*'),
     sb.from('videos').select('*'),
-    isAdmin()?sb.from('activations').select('emp_id,code'):Promise.resolve({data:[]})]);
+    isAdmin()?sb.from('activations').select('emp_id,code'):Promise.resolve({data:[]}),
+    sb.from('holidays').select('d,name').order('d')]);
   const bad=q.find(x=>x.error);if(bad)throw bad.error;
   const s=q[0].data||{lat:20.9838271,lng:105.7768483,radius:100,apply_target:10,video_target:3};
   S.cfg={lat:s.lat,lng:s.lng,radius:s.radius,applyT:s.apply_target,videoT:s.video_target};
@@ -275,11 +278,12 @@ async function loadAll(){
   S.projects=q[5].data.map(p=>({id:p.id,name:p.name,plat:p.plat,niche:p.niche,comm:p.comm,applied:p.applied,status:p.status,approvedAt:p.approved_at||'',link:p.link||'',emp:p.emp_id}));
   S.videos=q[6].data.map(v=>({id:v.id,date:v.vdate,ch:v.ch,link:v.link||'',proj:v.proj||'',views:v.views||0,clicks:v.clicks||0,orders:v.orders||0,emp:v.emp_id}));
   S.codes=q[7].data||[];
+  S.hol=Object.fromEntries((q[8].data||[]).map(h=>[h.d,h.name]));
 }
 async function refresh(){try{await loadAll()}catch(e){toast(errMsg(e),1)}render()}
 
 /* ===== quy tắc công ===== */
-function workDays(f,t){const o=[];let d=parseYmd(f);const e=parseYmd(t);for(;d<=e;d=addDays(d,1))if(shift(d))o.push(ymd(d));return o}
+function workDays(f,t){const o=[];let d=parseYmd(f);const e=parseYmd(t);for(;d<=e;d=addDays(d,1))if(shift(d)&&!S.hol[ymd(d)])o.push(ymd(d));return o}
 function leaveAmt(r){const per=(r.from===r.to&&r.part&&r.part!=='full')?0.5:1,m={};workDays(r.from,r.to).forEach(x=>{m[mkey(x)]=(m[mkey(x)]||0)+per});return m}
 function paidUsed(emp,mk){return S.reqs.filter(r=>r.emp===emp&&r.kind==='leave'&&r.type==='paid'&&r.status!=='rejected').reduce((s,r)=>s+(leaveAmt(r)[mk]||0),0)}
 function forgotUsed(emp,mk){return S.reqs.filter(r=>r.emp===emp&&r.kind==='forgot'&&r.status!=='rejected'&&r.date&&mkey(r.date)===mk).length}
@@ -293,8 +297,9 @@ function evalMonth(emp,mk){
   const em=S.emps.find(e=>e.id===emp),start=em&&em.created_at?fDate.format(new Date(em.created_at)):'';
   for(let d=new Date(y,m-1,1);d.getMonth()===m-1;d=addDays(d,1)){
     const ds=ymd(d),sh=shift(d);let info;
-    if(!sh)info={cls:'off',label:'Chủ nhật',cong:0};
+    if(!sh)info={cls:'off',label:S.hol[ds]?S.hol[ds]+' · Chủ nhật':'Chủ nhật',cong:0};
     else if(start&&ds<start)info={cls:'off',label:'Chưa vào làm',cong:0};
+    else if(S.hol[ds]){st.std++;const a=attOf(emp,ds);info={cls:'hol',label:S.hol[ds]+(a.in||a.out?' · có đi làm':''),cong:1,a:(a.in||a.out)?a:undefined}}
     else{
       st.std++;const lv=leaveOn(emp,ds),a=attOf(emp,ds),has=a.in||a.out;
       if(lv&&lv.part==='full')info={cls:lv.paid?'leave':'unpaid',label:lv.paid?'Phép có công':'Nghỉ không lương',cong:lv.paid?1:0};
@@ -379,7 +384,7 @@ V['cham-cong']=()=>{
   <div class="card">
     <p class="mut" style="margin:0">${DOW[d.getDay()]}, ${fd(ds)}/${d.getFullYear()} · ${esc(S.self.full_name)}</p>
     <div id="clock" class="clock">${fTime.format(new Date())}</div>
-    <p class="shift">${sh?`Ca hôm nay <b>09:00 – ${hm(sh.out)}</b>`:'Chủ nhật · không có ca làm'}</p>
+    <p class="shift">${S.hol[ds]?`<span class="chip hol">Hôm nay nghỉ lễ: ${esc(S.hol[ds])}</span>`:sh?`Ca hôm nay <b>09:00 – ${hm(sh.out)}</b>`:'Chủ nhật · không có ca làm'}</p>
     <div class="btns"><button type="button" class="big in" data-act="punch" data-k="in" ${!sh||!inside||rec.in?'disabled':''}>Check-in</button><button type="button" class="big out" data-act="punch" data-k="out" ${!sh||!inside||!rec.in?'disabled':''}>Check-out</button></div>
     ${sh&&!inside?`<p class="mut sm" style="margin:8px 0 0">${dist==null?'Bấm “Lấy vị trí GPS” để mở nút chấm công.':'Chỉ chấm được khi ở trong bán kính '+S.cfg.radius+' m.'}</p>`:''}
     <dl class="times"><div><dt>Giờ vào</dt><dd>${rec.in||'--:--'}</dd></div><div><dt>Giờ ra</dt><dd>${rec.out||'--:--'}</dd></div><div><dt>Trạng thái</dt><dd><span class="chip ${td?td.info.cls:''}">${esc(td&&td.info.label||'—')}</span></dd></div></dl>
@@ -467,7 +472,7 @@ V['bang-cong']=()=>{
   <div class="sum">${sum.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
   <div class="cal-h">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<span>${x}</span>`).join('')}</div>
   <div class="cal">${'<div class="cell blank"></div>'.repeat(lead)}${days.map(x=>{const a=x.info.a||{};return `<div class="cell ${x.info.cls}" title="${esc(x.info.label)}"><b>${x.d.getDate()}</b>${a.in||a.out?`<span class="tm">${a.in||'--:--'} – ${a.out||'--:--'}</span>`:''}<span class="lb">${esc(x.info.label)}</span></div>`}).join('')}</div>
-  <p class="legend"><span class="chip ok">Đúng giờ</span><span class="chip warn">Muộn trong hạn mức</span><span class="chip bad">Vi phạm, thiếu công</span><span class="chip leave">Nghỉ phép</span><span class="chip now">Đang làm</span></p></section>
+  <p class="legend"><span class="chip ok">Đúng giờ</span><span class="chip warn">Muộn trong hạn mức</span><span class="chip bad">Vi phạm, thiếu công</span><span class="chip leave">Nghỉ phép</span><span class="chip now">Đang làm</span><span class="chip hol">Nghỉ lễ, Tết (1 công)</span></p></section>
   ${isMgr()?`<section class="band"><h2>Tổng hợp tháng ${m}/${y}</h2><div class="scroll"><table><thead><tr><th>Nhân viên</th><th>Team</th><th class="r">Công</th><th class="r">Phép</th><th class="r">Muộn hạn mức</th><th class="r">Muộn vi phạm</th><th class="r">Về sớm</th><th class="r">Đơn quên chấm</th><th class="r">Thiếu / vắng</th></tr></thead><tbody>${activeEmps().map(e=>{const s=evalMonth(e.id,mk).st;return `<tr><td>${esc(e.full_name)}</td><td>${esc(e.team)}</td><td class="r">${cg(s.cong)}/${s.std}</td><td class="r">${cg(s.paid)}/${RULE.paid}</td><td class="r">${s.lateOk}/${RULE.lateN}</td><td class="r ${s.lateBad?'badc':''}">${s.lateBad}</td><td class="r ${s.early?'badc':''}">${s.early}</td><td class="r">${s.forgot}/${RULE.forgot}</td><td class="r ${s.missing+s.absent?'badc':''}">${s.missing} / ${s.absent}</td></tr>`}).join('')}</tbody></table></div></section>`:''}`;
 };
 
@@ -597,6 +602,7 @@ V['quy-dinh']=()=>{
     <li><b>Quên chấm công:</b> tối đa ${RULE.forgot} lần mỗi tháng, phải làm đơn quên check-in hoặc check-out. Đơn được duyệt thì giờ thực tế được bổ sung vào bảng công.</li>
     <li><b>Ngày thiếu giờ vào hoặc giờ ra</b> mà không có đơn được duyệt thì chưa tính công.</li>
     <li><b>Về sớm:</b> ngày check-out trước giờ ra được tính công theo giờ làm thực tế ÷ 8 (ví dụ 6 giờ ÷ 8 = 0,75 công). Giờ làm tính từ 09:00 đến giờ check-out, trừ 30 phút nghỉ trưa 12:00–12:30. Có đơn xin về sớm được duyệt thì không tính vi phạm; không có đơn thì vẫn tính công như trên và ghi vi phạm.</li>
+    <li><b>Nghỉ lễ, Tết:</b> nghỉ theo lịch nhà nước, mỗi ngày lễ tính 1 công hưởng nguyên lương. Ngày lễ trùng Chủ nhật được nghỉ bù vào ngày làm việc kế tiếp. Ngày lễ không bị trừ vào phép.</li>
     <li><b>Vị trí và thiết bị:</b> chỉ chấm được trong bán kính ${c.radius} m quanh văn phòng AG MEDIA, trên điện thoại đã đăng ký. Giờ chấm công lấy theo máy chủ. <a href="https://www.google.com/maps?q=${c.lat},${c.lng}" target="_blank" rel="noopener">Xem vị trí trên Google Maps</a></li>
   </ol></div>
   <form class="card form" id="fCfg"><h2>Cài đặt</h2>${isAdmin()?'':'<p class="mut sm" style="margin:0">Chỉ Admin sửa được phần này.</p>'}
@@ -604,8 +610,22 @@ V['quy-dinh']=()=>{
     <label>Bán kính cho phép (m)<input name="radius" type="number" min="20" max="2000" value="${c.radius}" ${dis}></label>
     <div class="row"><label>Chỉ tiêu apply / người / ngày<input name="applyT" type="number" min="1" value="${c.applyT}" ${dis}></label><label>Chỉ tiêu video / người / ngày<input name="videoT" type="number" min="1" value="${c.videoT}" ${dis}></label></div>
     ${isAdmin()?'<button class="btn pri">Lưu cài đặt</button>':''}
-  </form></div></section>`;
+  </form></div></section>
+  ${holSection()}`;
 };
+function holSection(){
+  const T=todayS(),yrs=[...new Set(Object.keys(S.hol).map(d=>d.slice(0,4)))].sort(),y=S.holYear||(yrs.includes(T.slice(0,4))&&Object.keys(S.hol).some(d=>d>=T&&d.startsWith(T.slice(0,4)))?T.slice(0,4):yrs.find(x=>x>=T.slice(0,4))||T.slice(0,4));
+  const list=Object.entries(S.hol).filter(([d])=>d.startsWith(y)).sort(),next=Object.entries(S.hol).filter(([d])=>d>=T).sort()[0];
+  return `<section class="band"><div class="mhead"><h2>Ngày nghỉ lễ, Tết năm ${y}</h2><div class="filters">${yrs.map(x=>`<button type="button" class="btn sm ${x===y?'pri':''}" data-act="holYear" data-y="${x}">${x}</button>`).join('')}</div></div>
+  ${next?`<p class="note info" style="margin:0 0 14px">Ngày lễ sắp tới: <b>${esc(next[1])}</b> · ${DOW[parseYmd(next[0]).getDay()]} ${fd(next[0])}/${next[0].slice(0,4)}</p>`:''}
+  <div class="${isAdmin()?'two':''}"><div><table class="stack"><thead><tr><th>Ngày</th><th>Thứ</th><th>Ngày lễ</th>${isAdmin()?'<th></th>':''}</tr></thead><tbody>${list.map(([d,n])=>`<tr><td class="nw">${fd(d)}/${d.slice(0,4)}</td><td>${DOW[parseYmd(d).getDay()]}</td><td>${esc(n)}</td>${isAdmin()?`<td><button type="button" class="link" data-act="holDel" data-d="${d}">${S.confirm==='h'+d?'Bấm lần nữa để xoá':'Xoá'}</button></td>`:''}</tr>`).join('')||'<tr><td colspan="4" class="mut">Chưa có ngày lễ nào cho năm này.</td></tr>'}</tbody></table>
+  <p class="mut sm">Tết 2027 đang theo phương án nghỉ 1 ngày cuối năm Bính Ngọ và 4 ngày đầu năm Đinh Mùi (Thông báo 11483/TB-BNV), cộng 1 ngày nghỉ bù vì Mùng 2 trùng Chủ nhật. Quốc khánh 2027 chọn nghỉ 2/9 và 3/9.</p></div>
+  ${isAdmin()?`<form class="card form" id="fHol"><h2>Thêm hoặc sửa ngày lễ</h2>
+    <label>Ngày<input type="date" name="d" required></label>
+    <label>Tên ngày lễ<input name="name" required placeholder="Ví dụ: Nghỉ bù Quốc khánh"></label>
+    <button class="btn pri">Lưu ngày lễ</button>
+    <p class="mut sm" style="margin:0">Nhập trùng ngày đã có sẽ đổi tên ngày đó. Ngày lễ tính 1 công cho mọi nhân viên và không trừ vào phép.</p></form>`:''}</div></section>`;
+}
 
 /* ===== khung ===== */
 const TABS=[['tong-quan','Tổng quan'],['nhan-su','Nhân sự',1],['cham-cong','Chấm công'],['don-tu','Đơn từ'],['bang-cong','Bảng công'],['cong-viec','Giao việc'],['du-an','Dự án Affiliate'],['video','Video'],['quy-dinh','Quy định & cài đặt']];
@@ -636,6 +656,8 @@ function confirmTwice(key){if(S.confirm===key){S.confirm=null;return true}S.conf
 const acts={
   authTab:d=>{S.authTab=d.t;render()},
   hideInstall:()=>{store.set('agm-hide-install','1');render()},
+  holYear:d=>{S.holYear=d.y;render()},
+  holDel:async d=>{if(confirmTwice('h'+d.d)&&await run(sb.from('holidays').delete().eq('d',d.d),'Đã xoá ngày lễ'))refresh()},
   logout:async()=>{await sb.auth.signOut();S.self=null;S.view=null;G={pos:null,msg:''};location.hash='';render()},
   reload:()=>refresh(),
   locate,
@@ -675,6 +697,8 @@ const subs={
   fEmp:async f=>{const v=Object.fromEntries(new FormData(f));const row={full_name:v.full_name.trim(),email:v.email.trim().toLowerCase(),phone:v.phone.trim(),role:v.role,team:v.team.trim()};
     const ins=await run(sb.from('employees').insert(row).select('id').single());if(!ins)return;
     const code=await run(sb.rpc('admin_new_code',{p_emp:ins.id}));if(code)S.invite={name:row.full_name,email:row.email,code};toast('Đã thêm '+row.full_name,1);await refresh()},
+  fHol:async f=>{const v=Object.fromEntries(new FormData(f));if(!v.d||!v.name.trim())return toast('Hãy nhập ngày và tên ngày lễ');
+    if(await run(sb.from('holidays').upsert({d:v.d,name:v.name.trim()}),'Đã lưu ngày lễ')){S.holYear=v.d.slice(0,4);refresh()}},
   fCfg:async f=>{const v=Object.fromEntries(new FormData(f)),lat=+v.lat,lng=+v.lng;if(!(lat>=-90&&lat<=90&&lng>=-180&&lng<=180))return toast('Tọa độ không hợp lệ');
     if(await run(sb.from('settings').update({lat,lng,radius:Math.max(20,+v.radius||100),apply_target:Math.max(1,+v.applyT||10),video_target:Math.max(1,+v.videoT||3)}).eq('id',1),'Đã lưu cài đặt'))refresh()}
 };
