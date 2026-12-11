@@ -106,13 +106,12 @@ $$ select role from employees where auth_id = auth.uid() and active $$;
 
 create or replace function public.can_see(target uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (
-    select 1 from employees m join employees t on t.id = target
-    where m.auth_id = auth.uid() and m.active
-      and ( m.id = t.id
-         or m.role = 'admin'
-         or (m.role = 'manager' and coalesce(m.team,'') <> '' and m.team = t.team) )
-  )
+  select exists (select 1 from employees m where m.auth_id = auth.uid() and m.active and m.role = 'admin')
+      or exists (
+        select 1 from employees m join employees t on t.id = target
+        where m.auth_id = auth.uid() and m.active
+          and ( m.id = t.id
+             or (m.role = 'manager' and coalesce(m.team,'') <> '' and m.team = t.team) ))
 $$;
 
 create or replace function public.can_manage(target uuid) returns boolean
