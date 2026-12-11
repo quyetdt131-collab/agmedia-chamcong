@@ -3,6 +3,7 @@
 <title>Chấm công AG MEDIA</title>
 <meta name="claude:search" content="Ứng dụng web chấm công bằng GPS có đăng nhập và phân quyền nhân viên, quản lý, admin. Nhân viên check-in, check-out trong bán kính văn phòng, gửi đơn xin nghỉ và đơn quên chấm công; quản lý duyệt đơn, giao việc có deadline, theo dõi dự án affiliate và video; admin tạo tài khoản bằng mã kích hoạt. Giao diện trắng và xanh dương, giống phần mềm HR timesheet.">
 <meta name="theme-color" content="#1d2bd8">
+<meta name="app-build" content="2026121102">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -181,12 +182,16 @@ td input,td select{font:15px Inter,sans-serif;padding:6px 8px;border:1px solid v
 .due li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
 .rules{margin:0;padding-left:20px;display:grid;gap:8px;max-width:70ch}
 .loading{padding:60px 16px;text-align:center;color:var(--mut)}
+#upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:25;display:flex;gap:12px;align-items:center;background:#0e7646;color:#fff;padding:10px 12px 10px 16px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.2);font-size:15px;width:min(94vw,440px);justify-content:space-between}
+#upd span{flex:1 1 auto;min-width:0;line-height:1.3}
+#upd button{background:#fff;color:#0e7646;border:0;border-radius:8px;min-height:40px;padding:0 14px;font:600 15px Inter,sans-serif;cursor:pointer;flex:none}
 .install{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:start;margin-bottom:16px;border-color:var(--acc);background:var(--accs)}
 .install img{border-radius:13px;display:block}
 .install p{margin:4px 0 0;font-size:14px}
 .install .link{padding:6px 0;margin-top:4px}
 </style>
 <main id="view"><p class="loading">Đang tải…</p></main>
+<div id="upd" hidden><span>Đã có bản cập nhật mới.</span><button type="button" data-act="applyUpdate">Cập nhật ngay</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
@@ -473,7 +478,7 @@ V['bang-cong']=()=>{
   <div class="sum">${sum.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
   <div class="cal-h">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<span>${x}</span>`).join('')}</div>
   <div class="cal">${'<div class="cell blank"></div>'.repeat(lead)}${days.map(x=>{const a=x.info.a||{};return `<div class="cell ${x.info.cls}" title="${esc(x.info.label)}"><b>${x.d.getDate()}</b>${a.in||a.out?`<span class="tm">${a.in||'--:--'} – ${a.out||'--:--'}</span>`:''}<span class="lb">${esc(x.info.label)}</span></div>`}).join('')}</div>
-  ${(()=>{const hs=Object.entries(S.hol).filter(([d])=>d.startsWith(mk)).sort();return hs.length?`<div class="holm"><b>Ngày lễ trong tháng:</b>${hs.map(([d,n])=>`<span class="chip hol">${fd(d)} · ${esc(n)}</span>`).join("")}</div>`:""})()}
+  ${(()=>{const hs=Object.entries(S.hol).filter(([d])=>d.startsWith(mk)).sort();if(hs.length)return `<div class="holm"><b>Ngày lễ trong tháng:</b>${hs.map(([d,n])=>`<span class="chip hol">${fd(d)} · ${esc(n)}</span>`).join("")}</div>`;const nx=Object.entries(S.hol).filter(([d])=>d>mk+"-31").sort()[0];return nx?`<div class="holm"><span class="mut">Tháng này không có ngày lễ. Ngày lễ tiếp theo:</span><span class="chip hol">${fd(nx[0])}/${nx[0].slice(0,4)} · ${esc(nx[1])}</span><button type="button" class="link" data-act="gotoMonth" data-m="${nx[0].slice(0,7)}">Xem tháng ${+nx[0].slice(5,7)}/${nx[0].slice(0,4)} →</button></div>`:""})()}
   <p class="legend"><span class="chip ok">Đúng giờ</span><span class="chip warn">Muộn trong hạn mức</span><span class="chip bad">Vi phạm, thiếu công</span><span class="chip leave">Nghỉ phép</span><span class="chip now">Đang làm</span><span class="chip hol">Nghỉ lễ, Tết (1 công)</span></p></section>
   ${isMgr()?`<section class="band"><h2>Tổng hợp tháng ${m}/${y}</h2><div class="scroll"><table><thead><tr><th>Nhân viên</th><th>Team</th><th class="r">Công</th><th class="r">Phép</th><th class="r">Muộn hạn mức</th><th class="r">Muộn vi phạm</th><th class="r">Về sớm</th><th class="r">Đơn quên chấm</th><th class="r">Thiếu / vắng</th></tr></thead><tbody>${activeEmps().map(e=>{const s=evalMonth(e.id,mk).st;return `<tr><td>${esc(e.full_name)}</td><td>${esc(e.team)}</td><td class="r">${cg(s.cong)}/${s.std}</td><td class="r">${cg(s.paid)}/${RULE.paid}</td><td class="r">${s.lateOk}/${RULE.lateN}</td><td class="r ${s.lateBad?'badc':''}">${s.lateBad}</td><td class="r ${s.early?'badc':''}">${s.early}</td><td class="r">${s.forgot}/${RULE.forgot}</td><td class="r ${s.missing+s.absent?'badc':''}">${s.missing} / ${s.absent}</td></tr>`}).join('')}</tbody></table></div></section>`:''}`;
 };
@@ -659,6 +664,8 @@ const acts={
   authTab:d=>{S.authTab=d.t;render()},
   hideInstall:()=>{store.set('agm-hide-install','1');render()},
   holYear:d=>{S.holYear=d.y;render()},
+  gotoMonth:d=>{S.month=d.m;refresh()},
+  applyUpdate:()=>{location.replace(location.pathname+'?v='+Date.now()+location.hash)},
   holDel:async d=>{if(confirmTwice('h'+d.d)&&await run(sb.from('holidays').delete().eq('d',d.d),'Đã xoá ngày lễ'))refresh()},
   logout:async()=>{await sb.auth.signOut();S.self=null;S.view=null;G={pos:null,msg:''};location.hash='';render()},
   reload:()=>refresh(),
@@ -718,6 +725,10 @@ document.addEventListener('input',e=>{if(e.target.closest('#fLeave'))leavePrev()
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.self)refresh()});
 setInterval(()=>{const c=$('#clock');if(c)c.textContent=fTime.format(new Date())},1000);
+const BUILD=(document.querySelector('meta[name=app-build]')||{}).content||'';
+async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/name="app-build" content="([^"]+)"/);if(m&&m[1]!==BUILD)$('#upd').hidden=false}catch(e){}}
+checkUpdate();setInterval(checkUpdate,10*60*1000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 (async()=>{if(sb){try{await loadAll()}catch(e){toast(errMsg(e),1)}sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){S.self=null;render()}})}S.ready=true;render()})();
 }
 </script>
