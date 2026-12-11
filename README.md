@@ -1,24 +1,29 @@
-# AG MEDIA – Chấm công GPS & giao việc Affiliate (bản chạy thử)
+# AG MEDIA – Chấm công GPS & giao việc Affiliate
 
-Web một trang (chỉ cần `index.html`), chạy được trên GitHub Pages.
+Link: https://quyetdt131-collab.github.io/agmedia-chamcong/
 
-## Tính năng
-- Chấm công check-in / check-out theo GPS, chỉ cho phép trong bán kính văn phòng (mặc định 100 m quanh 20.9838271, 105.7768483).
-- Quy định: vào 09:00 T2–T7; ra 17:30 T2–T6, 16:00 T7; 2 ngày phép có công/tháng (có đơn); 3 lần đi muộn ≤ 15 phút/tháng; 5 lần quên chấm công/tháng (có đơn).
-- Đơn xin nghỉ, đơn quên check-in/check-out, quản lý duyệt/từ chối.
-- Bảng công tháng, tổng hợp cả nhóm.
-- Giao việc (Kanban, deadline), dự án Affiliate (chờ duyệt / đã duyệt / từ chối, chỉ tiêu apply/ngày), video đăng kênh.
+- Giao diện: `index.html` (GitHub Pages)
+- Máy chủ: Supabase project `agmedia-chamcong` (đăng nhập, cơ sở dữ liệu, phân quyền)
+- Cấu trúc CSDL + quy tắc phân quyền: `supabase/schema.sql`
 
-## Đưa lên GitHub Pages
-1. Tạo repo mới (Public), tải `index.html` và `README.md` lên nhánh `main`.
-2. Vào **Settings → Pages → Build and deployment → Source: Deploy from a branch**, chọn `main` / `/ (root)` → **Save**.
-3. Sau 1–2 phút, trang chạy tại `https://<tên-tài-khoản>.github.io/<tên-repo>/`.
+## Vai trò
+| | Nhân viên | Quản lý | Admin |
+|---|---|---|---|
+| Chấm công, gửi đơn | Của mình | Của mình | ✓ |
+| Xem bảng công, dự án, video | Của mình | Cả team | Tất cả |
+| Duyệt đơn, giao việc | – | Team mình | Tất cả |
+| Tạo/khoá tài khoản, cài đặt | – | – | ✓ |
 
-## Dùng trên điện thoại
-- Mở link Pages bằng Safari (iPhone) hoặc Chrome (Android), bấm **Lấy vị trí GPS** → **Cho phép**.
-- Thêm ra màn hình chính: Safari → Chia sẻ → *Thêm vào MH chính*; Chrome → ⋮ → *Thêm vào màn hình chính*.
+Quyền được kiểm tra trong cơ sở dữ liệu (Row Level Security), không chỉ ẩn trên giao diện.
 
-## Giới hạn của bản thử
-- Dữ liệu lưu trong trình duyệt của từng máy (localStorage), chưa đồng bộ giữa nhân viên và quản lý.
-- Vai trò Nhân viên / Quản lý chọn tay, chưa có đăng nhập.
-- Bản chính thức cần thêm máy chủ + cơ sở dữ liệu (ví dụ Supabase/Firebase) và đăng nhập.
+## Tạo tài khoản nhân viên
+1. Admin → tab **Nhân sự** → Thêm nhân viên (họ tên, email, vai trò, team).
+2. Hệ thống tạo **mã kích hoạt** 8 ký tự → bấm "Sao chép tin nhắn" gửi cho nhân viên.
+3. Nhân viên mở link → **Kích hoạt tài khoản** → nhập email + mã + tự đặt mật khẩu.
+4. Lần chấm công đầu tiên gắn điện thoại vào tài khoản (chống chấm hộ).
+5. Quên mật khẩu → Admin bấm **Cấp lại mã**. Đổi điện thoại → **Đặt lại thiết bị**. Nghỉ việc → **Khoá**. Dữ liệu cũ luôn được giữ.
+
+## Quy định (kiểm tra trên máy chủ)
+- Vào 09:00 T2–T7; ra 17:30 T2–T6, 16:00 T7. Giờ lấy theo máy chủ (Asia/Ho_Chi_Minh).
+- Chỉ chấm trong bán kính cài đặt (mặc định 100 m) quanh văn phòng.
+- 2 ngày phép có công/tháng (có đơn); 3 lần muộn ≤ 15 phút/tháng; 5 đơn quên chấm công/tháng.

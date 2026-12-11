@@ -1,15 +1,16 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chấm công GPS và giao việc Affiliate</title>
-<meta name="claude:search" content="Ứng dụng web chấm công bằng GPS cho văn phòng, kèm đơn xin nghỉ, đơn quên chấm công, bảng công tháng và bảng giao việc cho nhân viên affiliate. Người dùng check-in, check-out trong bán kính văn phòng, theo dõi hạn mức đi muộn và ngày phép, quản lý dự án affiliate chờ duyệt hoặc đã duyệt và số video đăng kênh. Giao diện trắng và xanh dương với thẻ chấm công, lịch công và bảng Kanban, giống phần mềm HR timesheet.">
+<title>Chấm công AG MEDIA</title>
+<meta name="claude:search" content="Ứng dụng web chấm công bằng GPS có đăng nhập và phân quyền nhân viên, quản lý, admin. Nhân viên check-in, check-out trong bán kính văn phòng, gửi đơn xin nghỉ và đơn quên chấm công; quản lý duyệt đơn, giao việc có deadline, theo dõi dự án affiliate và video; admin tạo tài khoản bằng mã kích hoạt. Giao diện trắng và xanh dương, giống phần mềm HR timesheet.">
+<meta name="theme-color" content="#1d2bd8">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: công cụ làm việc hằng ngày, rõ ràng, bình tĩnh, không trang trí thừa
+/* VOICE: công cụ làm việc hằng ngày, rõ ràng, bình tĩnh
    IDEA: thẻ chấm công (punch card) cạnh radar vị trí quanh văn phòng
-   PICTURE: đồng hồ lớn + vòng bán kính GPS, sau đó là lịch công tô màu và bảng Kanban
-   COLOUR and TYPE: trắng, mực #14110f, xanh ultramarine #1d2bd8; Spectral cho tiêu đề, Inter cho giao diện
-   LAYOUT: dải tiêu đề xanh, thanh tab, nội dung tối đa 1240px, xếp một cột dưới 600px */
+   PICTURE: đồng hồ lớn + vòng bán kính GPS; lịch công tô màu; bảng Kanban
+   COLOUR and TYPE: trắng, mực #14110f, xanh ultramarine #1d2bd8; Spectral tiêu đề, Inter giao diện
+   LAYOUT: dải tiêu đề xanh, thanh tab, nội dung tối đa 1240px, một cột dưới 600px */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e8e8f1);--mut:light-dark(#5d6270,#9ba1b6);--line:light-dark(#e2e4ec,#262a3e);--card:light-dark(#f5f6fa,#151827);--acc:light-dark(#1d2bd8,#8d95ff);--accs:light-dark(#e9ebff,#1d2150);--ok:light-dark(#0e7646,#55d6a0);--oks:light-dark(#e2f4ea,#11321f);--warn:light-dark(#8f5400,#f3b64c);--warns:light-dark(#fff1d6,#3a2a0b);--bad:light-dark(#b42029,#ff7f85);--bads:light-dark(#fde7e7,#3d1418);--lv:light-dark(#5b3fc4,#b6a4ff);--lvs:light-dark(#efeaff,#271f4a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -20,17 +21,19 @@ h2{font-size:24px;margin-bottom:14px}
 .mut{color:var(--mut)}.sm{font-size:13px}.nw{white-space:nowrap}.r{text-align:right}
 .okc{color:var(--ok)}.badc{color:var(--bad)}.warnc{color:var(--warn)}
 pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
 <style>
 .top{background:#1d2bd8;color:#fff}
-.top .band{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between;padding-bottom:20px}
-.top h1{font-size:clamp(28px,4vw,44px)}
+.top .band{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between;padding-bottom:18px}
+.top h1{font-size:clamp(26px,4vw,42px)}
 .top p{margin:6px 0 0;color:#d6daff;font-size:14px}
-#who{display:flex;gap:12px;flex-wrap:wrap}
+#who{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
 #who label{display:grid;gap:4px;font-size:13px;color:#d6daff}
 #who select{background:#fff;color:#14110f;border:0;border-radius:8px;padding:10px 12px;font:500 16px Inter,sans-serif;min-height:44px}
+#who .tb{background:transparent;color:#fff;border:1px solid #8f98ff;border-radius:8px;min-height:44px;padding:0 14px;font:500 15px Inter,sans-serif;cursor:pointer}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 #nav{display:flex;gap:4px;overflow-x:auto;max-width:1320px;margin:0 auto;padding:0 max(4vw,16px)}
 #nav a{flex:none;padding:14px 12px;color:var(--mut);text-decoration:none;font-weight:500;font-size:15px;border-bottom:3px solid transparent}
@@ -38,11 +41,10 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 #nav a i{font-style:normal;background:var(--bad);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:6px}
 </style>
 <header class="top"><div class="band">
-  <div><h1>Chấm công &amp; giao việc · AG MEDIA</h1>
-  <p>Bản chạy thử · dữ liệu nhân viên, dự án và video là dữ liệu mẫu, lưu trên trình duyệt này</p></div>
+  <div><h1>Chấm công &amp; giao việc · AG MEDIA</h1><p id="sub">Đăng nhập để chấm công và xem công việc</p></div>
   <div id="who"></div>
 </div></header>
-<nav><div id="nav"></div></nav>
+<nav id="navwrap" hidden><div id="nav"></div></nav>
 
 <style>
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,26px)}
@@ -50,6 +52,8 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 .btn.sm{min-height:36px;padding:0 12px;font-size:14px}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0d0e18)}
 .btn.ok{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#0d0e18)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:wait}
 .btn:focus-visible,.big:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .link{background:none;border:0;color:var(--acc);font:500 14px Inter,sans-serif;cursor:pointer;padding:6px;min-height:36px}
 .chip{display:inline-block;padding:2px 10px;border-radius:20px;font-size:13px;font-weight:500;background:var(--card);border:1px solid var(--line)}
@@ -59,6 +63,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 .chip.leave,.chip.unpaid{background:var(--lvs);color:var(--lv);border-color:transparent}
 .chip.now{background:var(--accs);color:var(--acc);border-color:transparent}
 .note{background:var(--warns);color:var(--warn);padding:10px 14px;border-radius:9px;font-size:14px;margin:12px 0 0}
+.note.info{background:var(--accs);color:var(--acc)}
 .note:empty{display:none}
 .note a{color:inherit;font-weight:600}
 table{width:100%;border-collapse:collapse;font-size:15px}
@@ -79,8 +84,13 @@ td input,td select{font:15px Inter,sans-serif;padding:6px 8px;border:1px solid v
 .mhead h2{margin:0}
 .filters{display:flex;gap:8px;flex-wrap:wrap}
 .filters select{font:15px Inter,sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;max-width:min(92vw,520px);font-size:15px;transition:transform .25s;z-index:20}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,160%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;max-width:min(92vw,560px);font-size:15px;transition:transform .25s;z-index:20}
 #toast.show{transform:translate(-50%,0)}
+.auth{max-width:440px;margin:clamp(20px,6vw,60px) auto}
+.tabs2{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);padding:5px;border-radius:11px;margin-bottom:16px;border:1px solid var(--line)}
+.tabs2 button{min-height:42px;border:0;border-radius:8px;background:transparent;color:var(--mut);font:600 15px Inter,sans-serif;cursor:pointer}
+.tabs2 button.on{background:var(--bg);color:var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.invite{white-space:pre-wrap;background:var(--bg);border:1px dashed var(--acc);border-radius:10px;padding:14px;font-size:15px;margin:10px 0}
 @media(max-width:700px){.two,.row{grid-template-columns:minmax(0,1fr)}.grid .w2{grid-column:auto}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 /* chấm công */
@@ -94,19 +104,15 @@ td input,td select{font:15px Inter,sans-serif;padding:6px 8px;border:1px solid v
 .times{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:18px;margin:20px 0 0}
 .times dt{font-size:13px;color:var(--mut)}.times dd{margin:2px 0 0;font:600 22px Inter,sans-serif;font-variant-numeric:tabular-nums}
 .times dd .chip{font-size:13px;font-weight:500}
-.test{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;font-size:13px;color:var(--mut)}
-.test input{font:15px Inter,sans-serif;padding:6px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:36px}
 .gps{display:grid;gap:10px;align-content:start}
 .radar{min-height:240px;max-width:300px;width:100%;margin:0 auto;aspect-ratio:1;position:relative}
 .radar svg{position:absolute;inset:0;width:100%;height:100%}
 .rg{fill:var(--bg);stroke:var(--line)}.rz{fill:var(--accs);stroke:var(--acc);stroke-width:1.5;stroke-dasharray:5 4}
 .rl{stroke:var(--line);fill:none}.ro{fill:var(--acc)}.rt{fill:var(--mut);font:600 11px Inter,sans-serif;text-anchor:middle}
-.rp{fill:var(--ink);opacity:.08}.rd.in{fill:var(--ok)}.rd.out{fill:var(--bad)}
-.rd{stroke:var(--bg);stroke-width:2}
+.rp{fill:var(--ink);opacity:.08}.rd.in{fill:var(--ok)}.rd.out{fill:var(--bad)}.rd{stroke:var(--bg);stroke-width:2}
 .gstat{font-weight:600;font-size:17px;margin:0;text-align:center}
 .gps>p.sm{margin:0;text-align:center}
 .gps .btn.pri{width:100%}
-.sim{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
 .quota{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
 .q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:6px}
 .q b{font:600 30px Inter,sans-serif;font-variant-numeric:tabular-nums}.q b small{font-size:17px;color:var(--mut)}
@@ -144,7 +150,7 @@ td input,td select{font:15px Inter,sans-serif;padding:6px 8px;border:1px solid v
 .prog{display:flex;align-items:center;gap:8px;font-size:14px;font-variant-numeric:tabular-nums}
 .mini{width:30px;height:30px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:16px;flex:none}
 .mv{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
-/* tổng quan, dự án, video */
+/* tổng quan */
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 .k{border-top:3px solid var(--acc);padding:12px 2px 4px;display:grid;gap:4px}
 .k span{font-size:14px;color:var(--mut)}.k b{font:600 clamp(26px,3vw,34px)/1.1 Inter,sans-serif;font-variant-numeric:tabular-nums}
@@ -164,14 +170,19 @@ td input,td select{font:15px Inter,sans-serif;padding:6px 8px;border:1px solid v
 .due{list-style:none;margin:0;padding:0}
 .due li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
 .rules{margin:0;padding-left:20px;display:grid;gap:8px;max-width:70ch}
+.loading{padding:60px 16px;text-align:center;color:var(--mut)}
 </style>
-<main id="view"></main>
+<main id="view"><p class="loading">Đang tải…</p></main>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
 <script>
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
 {
-const KEY='xdm-chamcong-v1';
+const SB_URL='https://gqdqyhtjrqagdizplppv.supabase.co';
+const SB_KEY='sb_publishable_YlmXSHHskBKEM5_QG3ZGlw_ApfG0-WZ';
+const APP_URL=location.origin+location.pathname;
+const TZ='Asia/Ho_Chi_Minh';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -180,83 +191,95 @@ const parseYmd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const toMin=t=>{if(!t)return null;const[h,m]=t.split(':').map(Number);return h*60+m};
 const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const fDate=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'});
+const fTime=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+const todayS=()=>fDate.format(new Date());
+const today0=()=>parseYmd(todayS());
+const vnHM=iso=>iso?fTime.format(new Date(iso)).slice(0,5):'';
 const DOW=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
 const shift=d=>{const w=d.getDay();return w===0?null:{in:540,out:w===6?960:1050}};
 const fd=s=>{const d=parseYmd(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1)};
 const mkey=s=>s.slice(0,7);
-const uid=()=>Math.random().toString(36).slice(2,9);
-const today0=()=>{const t=new Date();t.setHours(0,0,0,0);return t};
 const daysBetween=(a,b)=>Math.round((parseYmd(b)-parseYmd(a))/864e5);
 const num=n=>Number(n).toLocaleString('vi-VN');
 const cg=x=>Number.isInteger(x)?String(x):x.toFixed(1).replace('.',',');
 const RULE={paid:2,lateN:3,lateMax:15,forgot:5};
+const ROLE={employee:'Nhân viên',manager:'Quản lý',admin:'Admin'};
 const PLATS=['UpPromote','GoAffPro','Shopify Collabs','Kickbooster','Impact','Khác'];
 const NICHES=['Jewelry','Fashion','Home decor','Electronics','Beauty','Pet','Outdoor','Fitness','Food','Khác'];
 const CHANNELS=['TikTok','YouTube Shorts','FB Reels','Instagram Reels','YouTube'];
-let S,G={pos:null,msg:''};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let DEVICE=store.get('agm-device');if(!DEVICE){DEVICE=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());store.set('agm-device',DEVICE)}
 
-function seed(){
-  const T=today0(),TS=ymd(T);
-  const emps=[{id:'e1',name:'Minh Anh'},{id:'e2',name:'Hoàng Long'},{id:'e3',name:'Thu Trang'}];
-  const pat={
-    e1:[['08:52','17:34'],['09:08','17:31'],['08:58','17:40'],['08:55','17:32'],['09:21','17:35'],['08:49',null],['08:57','17:33'],['09:12','17:30'],['09:05','17:36']],
-    e2:[['08:45','17:45'],['08:50','17:31'],['09:03','17:40'],['08:59','17:30'],['08:40','17:35'],['09:10','17:35'],['08:55','17:20'],['09:14','17:30'],['09:02','17:33']],
-    e3:[['08:50','17:35'],['08:53','17:31'],['08:47','17:32'],[null,'17:30'],['08:51','17:32'],['08:56','17:38'],['08:58','17:30'],['08:49','17:31'],['08:52','17:44']]};
-  const att={e1:{},e2:{},e3:{}},wd=[];
-  for(let d=new Date(T.getFullYear(),T.getMonth(),1);d<T;d=addDays(d,1))if(shift(d))wd.push(ymd(d));
-  wd.forEach((ds,i)=>{for(const e of emps){const p=pat[e.id][i%9],r={};if(p[0])r.in=p[0];if(p[1])r.out=p[1];att[e.id][ds]=r}});
-  const reqs=[];
-  if(wd[6]){delete att.e1[wd[6]];reqs.push({id:uid(),emp:'e1',kind:'leave',type:'paid',from:wd[6],to:wd[6],part:'full',reason:'Việc gia đình',status:'approved',at:wd[5]})}
-  if(wd[3])reqs.push({id:uid(),emp:'e3',kind:'forgot',date:wd[3],what:'in',tin:'08:55',tout:'',reason:'Quên bấm check-in vì họp sớm',status:'approved',at:wd[3]});
-  let nx=addDays(T,4);if(!shift(nx))nx=addDays(nx,1);
-  reqs.push({id:uid(),emp:'e1',kind:'leave',type:'paid',from:ymd(nx),to:ymd(nx),part:'full',reason:'Khám sức khoẻ định kỳ',status:'pending',at:TS});
-  const dl=(n,h,m)=>{const d=addDays(T,n);d.setHours(h,m,0,0);return d.getTime()};
-  const tasks=[
-    ['Apply 10 dự án ngách Jewelry trên UpPromote','Apply dự án','e1',dl(0,17,30),10,7,'doing','Cao'],
-    ['Đăng 3 video TikTok review sản phẩm đã duyệt','Đăng video','e1',dl(0,17,0),3,2,'doing','Cao'],
-    ['Follow-up 5 dự án chờ duyệt quá 7 ngày','Follow-up duyệt','e2',dl(-1,17,30),5,1,'todo','Trung bình'],
-    ['Báo cáo tuần: dự án, link, video','Báo cáo','e3',dl(1,16,0),1,0,'todo','Trung bình'],
-    ['Apply 8 dự án Home decor trên Shopify Collabs','Apply dự án','e2',dl(1,12,0),8,8,'review','Trung bình'],
-    ['Dựng 5 video YouTube Shorts ngách gadget','Đăng video','e3',dl(2,17,30),5,5,'done','Thấp'],
-    ['Apply 10 dự án ngách Fashion trên GoAffPro','Apply dự án','e1',dl(1,17,30),10,0,'todo','Trung bình']
-  ].map(a=>({id:uid(),title:a[0],type:a[1],emp:a[2],dl:a[3],target:a[4],done:a[5],col:a[6],prio:a[7]}));
-  const pj=[
-    ['Lumière Jewelry','UpPromote','Jewelry',0,'pending',15,'e1'],['Siena Leather','GoAffPro','Fashion',0,'pending',12,'e1'],
-    ['Arcadia Lamps','Shopify Collabs','Home decor',0,'approved',18,'e1',0],['Aurora Rings','UpPromote','Jewelry',0,'pending',15,'e1'],
-    ['Velvet Nest','Shopify Collabs','Home decor',0,'pending',12,'e1'],['Pixelcase','GoAffPro','Electronics',0,'approved',10,'e1',0],
-    ['Bloom Tea Co','Kickbooster','Food',0,'pending',18,'e1'],['Glowbit Tech','UpPromote','Electronics',1,'approved',10,'e1',0],
-    ['Petalune Skincare','GoAffPro','Beauty',1,'rejected',20,'e1'],['Kinfolk Apparel','UpPromote','Fashion',9,'pending',12,'e1'],
-    ['Nordhaus Decor','Shopify Collabs','Home decor',2,'approved',15,'e2',1],['VoltGear Audio','Kickbooster','Electronics',3,'pending',25,'e2'],
-    ['Trailpeak Outdoor','Impact','Outdoor',10,'pending',8,'e2'],['Mochi Pet Co','GoAffPro','Pet',4,'approved',15,'e3',2],
-    ['Ivy and Oak Home','Shopify Collabs','Home decor',5,'approved',20,'e3',3],['Zenwave Fitness','UpPromote','Fitness',0,'pending',10,'e3'],
-    ['Corala Swim','GoAffPro','Fashion',6,'rejected',12,'e2'],['Lunaria Candles','UpPromote','Home decor',2,'approved',14,'e2',0]
-  ].map(a=>({id:uid(),name:a[0],plat:a[1],niche:a[2],applied:ymd(addDays(T,-a[3])),status:a[4],comm:a[5],emp:a[6],approvedAt:a[7]!=null?ymd(addDays(T,-a[7])):'',link:a[4]==='approved'?'https://'+a[0].toLowerCase().replace(/[^a-z]/g,'')+'.example/ref/agm-'+a[6]:''}));
-  const videos=[[0,'TikTok','Arcadia Lamps',1240,38,2,'e1'],[0,'YouTube Shorts','Glowbit Tech',860,21,1,'e1'],[1,'TikTok','Glowbit Tech',5400,140,6,'e1'],[1,'FB Reels','Nordhaus Decor',2300,45,1,'e2'],[2,'Instagram Reels','Mochi Pet Co',3100,77,4,'e3'],[3,'TikTok','Ivy and Oak Home',9800,260,11,'e3'],[0,'TikTok','Nordhaus Decor',700,12,0,'e2'],[4,'YouTube Shorts','Pixelcase',1500,30,2,'e1']]
-    .map(a=>({id:uid(),date:ymd(addDays(T,-a[0])),ch:a[1],proj:a[2],views:a[3],clicks:a[4],orders:a[5],emp:a[6],link:''}));
-  return {v:1,emps,att,reqs,tasks,projects:pj,videos,cfg:{lat:20.9838271,lng:105.7768483,radius:100,applyT:10,videoT:3},role:'emp',me:'e1',testTime:'',month:mkey(TS),pf:{st:'',pl:''}};
+const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}}):null;
+let S={ready:false,authTab:'login',month:mkey(todayS()),pf:{st:'',pl:''},emps:[],att:{},reqs:[],tasks:[],projects:[],videos:[],codes:[],cfg:null,self:null,view:null,editEmp:null,invite:null,confirm:null};
+let G={pos:null,msg:''},busy=false;
+
+function toast(m,long){const t=$('#toast');t.textContent=m;t.className='show';clearTimeout(toast.h);toast.h=setTimeout(()=>t.className='',long?7000:3500)}
+function errMsg(e){let m=(e&&(e.message||e.error_description))||String(e);
+  if(/ACTIVATION_INVALID|Database error saving new user/i.test(m))return 'Email hoặc mã kích hoạt không đúng (hoặc tài khoản đã được kích hoạt).';
+  if(/Invalid login credentials/i.test(m))return 'Sai email hoặc mật khẩu.';
+  if(/Email not confirmed/i.test(m))return 'Email chưa được xác nhận. Mở hộp thư, bấm link xác nhận rồi đăng nhập lại.';
+  if(/User already registered/i.test(m))return 'Email này đã có tài khoản. Hãy đăng nhập, hoặc nhờ Admin cấp mã mới nếu quên mật khẩu.';
+  if(/Password should be/i.test(m))return 'Mật khẩu cần ít nhất 6 ký tự.';
+  if(/rate limit/i.test(m))return 'Thao tác quá nhiều lần, hãy thử lại sau ít phút.';
+  if(/row-level security/i.test(m))return 'Bạn không có quyền thực hiện thao tác này.';
+  if(/Failed to fetch|NetworkError/i.test(m))return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
+  return m}
+async function run(p,okMsg){if(busy)return null;busy=true;try{const{data,error}=await p;if(error)throw error;if(okMsg)toast(okMsg);return data??true}catch(e){toast(errMsg(e),1);return null}finally{busy=false}}
+
+const isMgr=()=>S.self&&['manager','admin'].includes(S.self.role);
+const isAdmin=()=>S.self&&S.self.role==='admin';
+const ME=()=>S.self.id;
+const empName=id=>(S.emps.find(e=>e.id===id)||{}).full_name||'—';
+
+/* ===== tải dữ liệu ===== */
+function attRange(){const a=[S.month,mkey(todayS())].sort();const from=ymd(addDays(parseYmd(a[0]+'-01'),-7));const[y,m]=a[1].split('-').map(Number);return[from,ymd(new Date(y,m,0))]}
+async function loadAll(){
+  const{data:{user}}=await sb.auth.getUser();if(!user){S.self=null;return}
+  const me=await sb.from('employees').select('*').eq('auth_id',user.id).maybeSingle();
+  if(me.error||!me.data||!me.data.active){S.self=null;S.blocked=true;return}
+  S.self=me.data;S.blocked=false;if(!S.view)S.view=S.self.id;
+  const[f,t]=attRange();
+  const q=await Promise.all([
+    sb.from('settings').select('*').eq('id',1).maybeSingle(),
+    sb.from('employees').select('id,full_name,email,phone,role,team,active,device_id,auth_id,created_at').order('full_name'),
+    sb.from('attendance').select('emp_id,work_date,check_in,check_out').gte('work_date',f).lte('work_date',t),
+    sb.from('requests').select('*').order('created_at',{ascending:false}),
+    sb.from('tasks').select('*'),
+    sb.from('projects').select('*'),
+    sb.from('videos').select('*'),
+    isAdmin()?sb.from('activations').select('emp_id,code'):Promise.resolve({data:[]})]);
+  const bad=q.find(x=>x.error);if(bad)throw bad.error;
+  const s=q[0].data||{lat:20.9838271,lng:105.7768483,radius:100,apply_target:10,video_target:3};
+  S.cfg={lat:s.lat,lng:s.lng,radius:s.radius,applyT:s.apply_target,videoT:s.video_target};
+  S.emps=q[1].data;
+  if(!S.emps.some(e=>e.id===S.view))S.view=S.self.id;
+  S.att={};for(const a of q[2].data){(S.att[a.emp_id]??={})[a.work_date]={in:vnHM(a.check_in),out:vnHM(a.check_out)}}
+  S.reqs=q[3].data.map(r=>({id:r.id,emp:r.emp_id,kind:r.kind,type:r.leave_type,from:r.date_from,to:r.date_to,part:r.part||'full',date:r.forgot_date,what:r.what,tin:(r.t_in||'').slice(0,5),tout:(r.t_out||'').slice(0,5),reason:r.reason,status:r.status,at:(r.created_at||'').slice(0,10)}));
+  S.tasks=q[4].data.map(t=>({id:t.id,title:t.title,type:t.type,emp:t.emp_id,dl:Date.parse(t.deadline),target:t.target,done:t.done,col:t.col,prio:t.prio}));
+  S.projects=q[5].data.map(p=>({id:p.id,name:p.name,plat:p.plat,niche:p.niche,comm:p.comm,applied:p.applied,status:p.status,approvedAt:p.approved_at||'',link:p.link||'',emp:p.emp_id}));
+  S.videos=q[6].data.map(v=>({id:v.id,date:v.vdate,ch:v.ch,link:v.link||'',proj:v.proj||'',views:v.views||0,clicks:v.clicks||0,orders:v.orders||0,emp:v.emp_id}));
+  S.codes=q[7].data||[];
 }
-function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.v===1)return o}}catch(e){}return seed()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-S=load();
+async function refresh(){try{await loadAll()}catch(e){toast(errMsg(e),1)}render()}
 
-const empName=id=>(S.emps.find(e=>e.id===id)||{}).name||id;
-const isMgr=()=>S.role==='mgr';
-const nowMin=()=>{if(S.testTime)return toMin(S.testTime);const d=new Date();return d.getHours()*60+d.getMinutes()};
-function distM(p){const R=6371000,r=Math.PI/180,a=p.lat*r,b=S.cfg.lat*r,dp=b-a,dl=(S.cfg.lng-p.lng)*r;const x=Math.sin(dp/2)**2+Math.cos(a)*Math.cos(b)*Math.sin(dl/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(x)))}
+/* ===== quy tắc công ===== */
 function workDays(f,t){const o=[];let d=parseYmd(f);const e=parseYmd(t);for(;d<=e;d=addDays(d,1))if(shift(d))o.push(ymd(d));return o}
 function leaveAmt(r){const per=(r.from===r.to&&r.part&&r.part!=='full')?0.5:1,m={};workDays(r.from,r.to).forEach(x=>{m[mkey(x)]=(m[mkey(x)]||0)+per});return m}
 function paidUsed(emp,mk){return S.reqs.filter(r=>r.emp===emp&&r.kind==='leave'&&r.type==='paid'&&r.status!=='rejected').reduce((s,r)=>s+(leaveAmt(r)[mk]||0),0)}
-function forgotUsed(emp,mk){return S.reqs.filter(r=>r.emp===emp&&r.kind==='forgot'&&r.status!=='rejected'&&mkey(r.date)===mk).length}
+function forgotUsed(emp,mk){return S.reqs.filter(r=>r.emp===emp&&r.kind==='forgot'&&r.status!=='rejected'&&r.date&&mkey(r.date)===mk).length}
 function leaveOn(emp,ds){const r=S.reqs.find(r=>r.emp===emp&&r.kind==='leave'&&r.status==='approved'&&r.from<=ds&&r.to>=ds);return r?{paid:r.type==='paid',part:r.from===r.to?r.part:'full'}:null}
 function attOf(emp,ds){const a=Object.assign({},(S.att[emp]||{})[ds]||{});a.fixed=false;for(const r of S.reqs){if(r.emp===emp&&r.kind==='forgot'&&r.status==='approved'&&r.date===ds){if(r.what!=='out'&&r.tin&&!a.in){a.in=r.tin;a.fixed=true}if(r.what!=='in'&&r.tout&&!a.out){a.out=r.tout;a.fixed=true}}}return a}
 const pendingForgot=(emp,ds)=>S.reqs.some(r=>r.emp===emp&&r.kind==='forgot'&&r.status==='pending'&&r.date===ds);
-
 function evalMonth(emp,mk){
-  const[y,m]=mk.split('-').map(Number),T=ymd(new Date()),days=[];let lateOk=0;
+  const[y,m]=mk.split('-').map(Number),T=todayS(),days=[];let lateOk=0;
   const st={std:0,cong:0,lateOk:0,lateBad:0,early:0,missing:0,absent:0};
+  const em=S.emps.find(e=>e.id===emp),start=em&&em.created_at?fDate.format(new Date(em.created_at)):'';
   for(let d=new Date(y,m-1,1);d.getMonth()===m-1;d=addDays(d,1)){
     const ds=ymd(d),sh=shift(d);let info;
     if(!sh)info={cls:'off',label:'Chủ nhật',cong:0};
+    else if(start&&ds<start)info={cls:'off',label:'Chưa vào làm',cong:0};
     else{
       st.std++;const lv=leaveOn(emp,ds),a=attOf(emp,ds),has=a.in||a.out;
       if(lv&&lv.part==='full')info={cls:lv.paid?'leave':'unpaid',label:lv.paid?'Phép có công':'Nghỉ không lương',cong:lv.paid?1:0};
@@ -281,43 +304,65 @@ function evalMonth(emp,mk){
   return{days,st};
 }
 
-function toast(m,long){const t=$('#toast');t.textContent=m;t.className='show';clearTimeout(toast.h);toast.h=setTimeout(()=>t.className='',long?6500:3200)}
+/* ===== tiện ích hiển thị ===== */
 const meter=(l,u,mx,unit)=>`<div class="q"><b>${cg(u)}<small>/${mx}</small></b><span>${l}</span><div class="bar"><i class="${u>=mx?'full':''}" style="width:${Math.min(100,u/mx*100)}%"></i></div><small>Còn ${cg(Math.max(0,mx-u))} ${unit}</small></div>`;
 const kpi=(l,v,s,alert)=>`<div class="k${alert?' alert':''}"><span>${l}</span><b>${v}</b>${s?`<small>${s}</small>`:''}</div>`;
 const opts=(arr,sel)=>arr.map(x=>`<option${x===sel?' selected':''}>${esc(x)}</option>`).join('');
+const empOpts=(list,sel)=>list.map(e=>`<option value="${e.id}"${e.id===sel?' selected':''}>${esc(e.full_name)}</option>`).join('');
 function rel(ms){const a=Math.abs(ms),t=a<36e5?Math.max(1,Math.round(a/6e4))+' phút':a<864e5?Math.round(a/36e5)+' giờ':Math.round(a/864e5)+' ngày';return ms<0?'Quá hạn '+t:'Còn '+t}
-
+const activeEmps=()=>S.emps.filter(e=>e.active);
+function distM(p){const R=6371000,r=Math.PI/180,a=p.lat*r,b=S.cfg.lat*r,dp=b-a,dl=(S.cfg.lng-p.lng)*r;const x=Math.sin(dp/2)**2+Math.cos(a)*Math.cos(b)*Math.sin(dl/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(x)))}
 function radar(){
-  const c=120,R=78;let s=`<circle cx="${c}" cy="${c}" r="112" class="rg"/><circle cx="${c}" cy="${c}" r="${R}" class="rz"/><circle cx="${c}" cy="${c}" r="${R/2}" class="rl"/><line x1="${c}" y1="10" x2="${c}" y2="230" class="rl"/><line x1="10" y1="${c}" x2="230" y2="${c}" class="rl"/><rect x="${c-7}" y="${c-7}" width="14" height="14" rx="3" class="ro"/><text x="${c}" y="${c+24}" class="rt">AG MEDIA</text><text x="${c+R+4}" y="${c+16}" class="rt" text-anchor="start" style="text-anchor:start">${S.cfg.radius} m</text><text x="${c}" y="24" class="rt">B</text>`;
+  const c=120,R=78;let s=`<circle cx="${c}" cy="${c}" r="112" class="rg"/><circle cx="${c}" cy="${c}" r="${R}" class="rz"/><circle cx="${c}" cy="${c}" r="${R/2}" class="rl"/><line x1="${c}" y1="10" x2="${c}" y2="230" class="rl"/><line x1="10" y1="${c}" x2="230" y2="${c}" class="rl"/><rect x="${c-7}" y="${c-7}" width="14" height="14" rx="3" class="ro"/><text x="${c}" y="${c+24}" class="rt">AG MEDIA</text><text x="${c+R+4}" y="${c+16}" class="rt" style="text-anchor:start">${S.cfg.radius} m</text><text x="${c}" y="24" class="rt">B</text>`;
   if(G.pos){const dist=distM(G.pos),dy=(G.pos.lat-S.cfg.lat)*111320,dx=(G.pos.lng-S.cfg.lng)*111320*Math.cos(S.cfg.lat*Math.PI/180);const ang=(dx||dy)?Math.atan2(-dy,dx):-Math.PI/2;const px=Math.min(104,dist/S.cfg.radius*R);const x=(c+px*Math.cos(ang)).toFixed(1),y=(c+px*Math.sin(ang)).toFixed(1);s+=`<circle cx="${x}" cy="${y}" r="15" class="rp"/><circle cx="${x}" cy="${y}" r="7" class="rd ${dist<=S.cfg.radius?'in':'out'}"/>`}
   return s;
 }
 
+/* ===== màn hình đăng nhập ===== */
+function authView(){
+  const a=S.authTab;
+  return `<section class="band"><div class="auth">
+  <div class="tabs2" role="tablist"><button type="button" class="${a==='login'?'on':''}" data-act="authTab" data-t="login">Đăng nhập</button><button type="button" class="${a==='activate'?'on':''}" data-act="authTab" data-t="activate">Kích hoạt tài khoản</button></div>
+  ${S.blocked?'<p class="note">Tài khoản này đã bị khoá hoặc chưa được liên kết với hồ sơ nhân viên. Hãy liên hệ Admin.</p>':''}
+  ${a==='login'?`<form class="card form" id="fLogin"><h2>Đăng nhập</h2>
+    <label>Email<input type="email" name="email" autocomplete="username" required></label>
+    <label>Mật khẩu<input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn pri">Đăng nhập</button>
+    <p class="mut sm" style="margin:0">Quên mật khẩu? Nhờ Admin cấp mã kích hoạt mới, rồi vào tab “Kích hoạt tài khoản” để đặt lại mật khẩu.</p></form>`
+  :`<form class="card form" id="fActivate"><h2>Kích hoạt tài khoản</h2>
+    <p class="mut sm" style="margin:0">Dùng email và mã kích hoạt Admin gửi cho bạn, rồi tự đặt mật khẩu.</p>
+    <label>Email công ty<input type="email" name="email" autocomplete="username" required></label>
+    <label>Mã kích hoạt<input name="code" autocomplete="off" required style="text-transform:uppercase;letter-spacing:.1em"></label>
+    <div class="row"><label>Mật khẩu mới<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><label>Nhập lại<input type="password" name="password2" autocomplete="new-password" minlength="8" required></label></div>
+    <button class="btn pri">Kích hoạt</button></form>`}
+  </div></section>`;
+}
+
+/* ===== các màn hình ===== */
 const V={};
 V['cham-cong']=()=>{
-  const d=new Date(),ds=ymd(d),sh=shift(d),rec=(S.att[S.me]||{})[ds]||{},{days,st}=evalMonth(S.me,mkey(ds)),td=days.find(x=>x.ds===ds);
+  const ds=todayS(),d=parseYmd(ds),sh=shift(d),rec=(S.att[ME()]||{})[ds]||{},{days,st}=evalMonth(ME(),mkey(ds)),td=days.find(x=>x.ds===ds);
   const dist=G.pos?distM(G.pos):null,inside=dist!=null&&dist<=S.cfg.radius;
-  const recent=days.filter(x=>x.ds<=ds&&x.info.cls!=='off').slice(-7).reverse();
-  const errs=st.lateBad+st.early+st.missing+st.absent;
+  const recent=days.filter(x=>x.ds<=ds&&x.info.cls!=='off').slice(-7).reverse(),errs=st.lateBad+st.early+st.missing+st.absent;
+  const dev=S.self.device_id;
   return `<section class="band punch">
   <div class="card">
-    <p class="mut" style="margin:0">${DOW[d.getDay()]}, ${fd(ds)}/${d.getFullYear()} · ${esc(empName(S.me))}</p>
-    <div id="clock" class="clock">${S.testTime||pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())}</div>
+    <p class="mut" style="margin:0">${DOW[d.getDay()]}, ${fd(ds)}/${d.getFullYear()} · ${esc(S.self.full_name)}</p>
+    <div id="clock" class="clock">${fTime.format(new Date())}</div>
     <p class="shift">${sh?`Ca hôm nay <b>09:00 – ${hm(sh.out)}</b>`:'Chủ nhật · không có ca làm'}</p>
     <div class="btns"><button type="button" class="big in" data-act="punch" data-k="in" ${!sh||!inside||rec.in?'disabled':''}>Check-in</button><button type="button" class="big out" data-act="punch" data-k="out" ${!sh||!inside||!rec.in?'disabled':''}>Check-out</button></div>
     ${sh&&!inside?`<p class="mut sm" style="margin:8px 0 0">${dist==null?'Bấm “Lấy vị trí GPS” để mở nút chấm công.':'Chỉ chấm được khi ở trong bán kính '+S.cfg.radius+' m.'}</p>`:''}
     <dl class="times"><div><dt>Giờ vào</dt><dd>${rec.in||'--:--'}</dd></div><div><dt>Giờ ra</dt><dd>${rec.out||'--:--'}</dd></div><div><dt>Trạng thái</dt><dd><span class="chip ${td?td.info.cls:''}">${esc(td&&td.info.label||'—')}</span></dd></div></dl>
-    <div class="test"><label for="testTime">Giờ thử để kiểm tra quy định</label><input type="time" id="testTime" value="${S.testTime}">${S.testTime?'<button type="button" class="link" data-act="clearTest">Dùng giờ thật</button>':''}${rec.in?'<button type="button" class="link" data-act="undoToday">Xoá chấm công hôm nay</button>':''}</div>
+    ${!dev?'<p class="note info">Lần chấm công đầu tiên sẽ đăng ký điện thoại này cho tài khoản của bạn. Sau đó chỉ chấm được trên máy này.</p>':dev!==DEVICE?'<p class="note">Đây không phải điện thoại đã đăng ký chấm công của bạn. Hãy dùng máy đã đăng ký, hoặc nhờ Admin đặt lại thiết bị.</p>':''}
   </div>
   <div class="card gps">
     <div class="radar"><svg viewBox="0 0 240 240" role="img" aria-label="Vị trí của bạn so với văn phòng">${radar()}</svg></div>
     <p class="gstat ${dist==null?'':inside?'okc':'badc'}">${dist==null?'Chưa có vị trí':inside?`Trong khu vực · cách văn phòng ${dist} m`:`Ngoài khu vực · cách ${num(dist)} m`}</p>
-    ${G.pos?`<p class="mut sm">Nguồn: ${esc(G.pos.src)} · sai số ±${G.pos.acc} m${G.pos.acc>100?' · <b class="badc">sai số lớn, ra chỗ thoáng rồi thử lại</b>':''}</p>`:''}
+    ${G.pos?`<p class="mut sm">Sai số GPS ±${G.pos.acc} m${G.pos.acc>100?' · <b class="badc">sai số lớn, ra chỗ thoáng rồi thử lại</b>':''}</p>`:''}
     ${G.msg?`<p class="note">${esc(G.msg)}</p>`:''}
     <button type="button" class="btn pri" data-act="locate">Lấy vị trí GPS</button>
-    <div class="sim"><span class="mut sm">Thử vị trí:</span><button type="button" class="btn sm" data-act="sim" data-d="12">Tại văn phòng</button><button type="button" class="btn sm" data-act="sim" data-d="85">Cách 85 m</button><button type="button" class="btn sm" data-act="sim" data-d="350">Cách 350 m</button></div>
-  </div>
-  </section>
+    <p class="mut sm">Giờ chấm công lấy theo máy chủ (giờ Việt Nam), không theo đồng hồ điện thoại.</p>
+  </div></section>
   <section class="band"><h2>Hạn mức tháng ${+ds.slice(5,7)}</h2><div class="quota">
     ${meter('Phép có công',st.paid,RULE.paid,'ngày')}${meter('Đi muộn tối đa 15 phút',st.lateOk,RULE.lateN,'lần')}${meter('Đơn quên chấm công',st.forgot,RULE.forgot,'lần')}
     <div class="q"><b class="${errs?'badc':''}">${errs}</b><span>Lỗi cần xử lý</span><small>${st.lateBad} lần muộn vi phạm · ${st.early} lần về sớm · ${st.missing} ngày thiếu chấm · ${st.absent} ngày vắng</small></div>
@@ -332,15 +377,16 @@ function reqTable(l){
     const date=r.kind==='leave'?(r.from===r.to?fd(r.from):fd(r.from)+' – '+fd(r.to)):fd(r.date);
     const det=r.kind==='leave'?(r.from===r.to&&r.part!=='full'?(r.part==='am'?'Buổi sáng (0,5 ngày)':'Buổi chiều (0,5 ngày)'):cg(Object.values(leaveAmt(r)).reduce((a,b)=>a+b,0))+' ngày làm việc'):({in:'Check-in ',out:'Check-out ',both:'Vào – ra '}[r.what]+[r.what!=='out'?r.tin:'',r.what!=='in'?r.tout:''].filter(Boolean).join(' – '));
     const s={pending:['warn','Chờ duyệt'],approved:['ok','Đã duyệt'],rejected:['bad','Từ chối']}[r.status];
-    const act=r.status!=='pending'?'':isMgr()?`<button type="button" class="btn sm ok" data-act="approve" data-id="${r.id}">Duyệt</button><button type="button" class="btn sm" data-act="reject" data-id="${r.id}">Từ chối</button>`:`<button type="button" class="btn sm" data-act="cancel" data-id="${r.id}">Huỷ đơn</button>`;
+    const canDecide=isMgr()&&(r.emp!==ME()||isAdmin());
+    const act=r.status!=='pending'?'':(canDecide?`<button type="button" class="btn sm ok" data-act="decide" data-st="approved" data-id="${r.id}">Duyệt</button><button type="button" class="btn sm" data-act="decide" data-st="rejected" data-id="${r.id}">Từ chối</button>`:'')+(r.emp===ME()?`<button type="button" class="btn sm" data-act="cancel" data-id="${r.id}">Huỷ đơn</button>`:'');
     return `<tr>${isMgr()?`<td>${esc(empName(r.emp))}</td>`:''}<td>${kind}</td><td class="nw">${date}</td><td>${esc(det)}</td><td>${esc(r.reason)}</td><td><span class="chip ${s[0]}">${s[1]}</span></td><td class="acts">${act}</td></tr>`}).join('')}</tbody></table>`;
 }
 V['don-tu']=()=>{
-  const T=ymd(new Date()),{days}=evalMonth(S.me,mkey(T));
+  const T=todayS(),{days}=evalMonth(ME(),mkey(T));
   const miss=days.filter(x=>x.ds<T&&x.info.label.startsWith('Thiếu chấm công')&&!x.info.label.includes('chờ duyệt')).map(x=>x.ds);
-  const mine=isMgr()?S.reqs:S.reqs.filter(r=>r.emp===S.me);
-  const list=[...mine].sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||b.at.localeCompare(a.at));
-  return `<section class="band"><p class="mut" style="margin:0 0 14px">Đang làm đơn cho: <b>${esc(empName(S.me))}</b></p><div class="two">
+  const list=[...S.reqs].sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||b.at.localeCompare(a.at));
+  const pend=list.filter(r=>r.status==='pending'&&r.emp!==ME()).length;
+  return `<section class="band"><div class="two">
   <form class="card form" id="fLeave"><h2>Đơn xin nghỉ</h2>
     <label>Loại nghỉ<select name="type"><option value="paid">Nghỉ phép có công</option><option value="unpaid">Nghỉ không lương</option></select></label>
     <div class="row"><label>Từ ngày<input type="date" name="from" value="${T}" required></label><label>Đến ngày<input type="date" name="to" value="${T}" required></label></div>
@@ -355,63 +401,62 @@ V['don-tu']=()=>{
     <label>Lý do<textarea name="reason" rows="2" placeholder="Ví dụ: điện thoại hết pin"></textarea></label>
     <p class="note" id="forgotPrev"></p><button class="btn pri">Gửi đơn quên chấm công</button></form>
   </div></section>
-  <section class="band"><h2>${isMgr()?'Đơn của cả nhóm':'Đơn của tôi'}</h2>${reqTable(list)}</section>`;
+  <section class="band"><div class="mhead"><h2>${isMgr()?'Đơn của bạn và nhân viên':'Đơn của tôi'}</h2>${isMgr()&&pend?`<span class="chip warn">${pend} đơn chờ bạn duyệt</span>`:''}</div>${reqTable(list)}</section>`;
 };
 function leavePrev(){
   const f=$('#fLeave');if(!f)return;const el=f.elements,one=el.from.value===el.to.value;el.part.disabled=!one;if(!one)el.part.value='full';
   const out=$('#leavePrev');if(!el.from.value||!el.to.value||el.to.value<el.from.value){out.textContent='Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.';return}
   const amt=leaveAmt({from:el.from.value,to:el.to.value,part:el.part.value}),tot=Object.values(amt).reduce((a,b)=>a+b,0);
   if(!tot){out.textContent='Khoảng này không có ngày làm việc (Chủ nhật đã nghỉ sẵn).';return}
-  out.textContent=`Số ngày làm việc: ${cg(tot)}. `+(el.type.value==='paid'?Object.entries(amt).map(([m,n])=>{const u=paidUsed(S.me,m);return `Tháng ${+m.slice(5)}: đã dùng ${cg(u)}/${RULE.paid} ngày phép, đơn này cần ${cg(n)}`+(u+n>RULE.paid?' → vượt hạn mức':'')}).join('; ')+'.':'Ngày nghỉ không lương không tính công.');
+  out.textContent=`Số ngày làm việc: ${cg(tot)}. `+(el.type.value==='paid'?Object.entries(amt).map(([m,n])=>{const u=paidUsed(ME(),m);return `Tháng ${+m.slice(5)}: đã dùng ${cg(u)}/${RULE.paid} ngày phép, đơn này cần ${cg(n)}`+(u+n>RULE.paid?' → vượt hạn mức':'')}).join('; ')+'.':'Ngày nghỉ không lương không tính công.');
 }
 function forgotPrev(init){
   const f=$('#fForgot');if(!f)return;const el=f.elements,ds=el.date.value;if(!ds)return;
-  if(init){const a=(S.att[S.me]||{})[ds]||{};el.what.value=a.in&&!a.out?'out':!a.in&&a.out?'in':el.what.value}
+  const a=(S.att[ME()]||{})[ds]||{};
+  if(init)el.what.value=a.in&&!a.out?'out':!a.in&&a.out?'in':el.what.value;
   el.tin.disabled=el.what.value==='out';el.tout.disabled=el.what.value==='in';
-  const a=(S.att[S.me]||{})[ds]||{},u=forgotUsed(S.me,mkey(ds));
-  $('#forgotPrev').textContent=`Ngày ${fd(ds)} đang ghi: vào ${a.in||'--:--'}, ra ${a.out||'--:--'}. Tháng ${+ds.slice(5,7)} đã dùng ${u}/${RULE.forgot} lần quên chấm công.`;
+  $('#forgotPrev').textContent=`Ngày ${fd(ds)} đang ghi: vào ${a.in||'--:--'}, ra ${a.out||'--:--'}. Tháng ${+ds.slice(5,7)} đã dùng ${forgotUsed(ME(),mkey(ds))}/${RULE.forgot} lần quên chấm công.`;
 }
 
 V['bang-cong']=()=>{
-  const mk=S.month,{days,st}=evalMonth(S.me,mk),[y,m]=mk.split('-').map(Number),lead=(new Date(y,m-1,1).getDay()+6)%7;
+  const mk=S.month,{days,st}=evalMonth(S.view,mk),[y,m]=mk.split('-').map(Number),lead=(new Date(y,m-1,1).getDay()+6)%7;
   const sum=[['Công chuẩn',st.std],['Công thực tế',cg(st.cong)],['Phép có công',cg(st.paid)+'/'+RULE.paid],['Muộn trong hạn mức',st.lateOk+'/'+RULE.lateN],['Muộn vi phạm',st.lateBad],['Về sớm',st.early],['Đơn quên chấm',st.forgot+'/'+RULE.forgot],['Thiếu chấm / vắng',st.missing+' / '+st.absent]];
-  return `<section class="band"><div class="mhead"><button type="button" class="btn" data-act="mon" data-n="-1" aria-label="Tháng trước">‹</button><h2>Bảng công ${m}/${y} · ${esc(empName(S.me))}</h2><button type="button" class="btn" data-act="mon" data-n="1" aria-label="Tháng sau">›</button></div>
+  return `<section class="band"><div class="mhead"><button type="button" class="btn" data-act="mon" data-n="-1" aria-label="Tháng trước">‹</button><h2>Bảng công ${m}/${y} · ${esc(empName(S.view))}</h2><button type="button" class="btn" data-act="mon" data-n="1" aria-label="Tháng sau">›</button></div>
   <div class="sum">${sum.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
   <div class="cal-h">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<span>${x}</span>`).join('')}</div>
   <div class="cal">${'<div class="cell blank"></div>'.repeat(lead)}${days.map(x=>{const a=x.info.a||{};return `<div class="cell ${x.info.cls}" title="${esc(x.info.label)}"><b>${x.d.getDate()}</b>${a.in||a.out?`<span class="tm">${a.in||'--:--'} – ${a.out||'--:--'}</span>`:''}<span class="lb">${esc(x.info.label)}</span></div>`}).join('')}</div>
   <p class="legend"><span class="chip ok">Đúng giờ</span><span class="chip warn">Muộn trong hạn mức</span><span class="chip bad">Vi phạm, thiếu công</span><span class="chip leave">Nghỉ phép</span><span class="chip now">Đang làm</span></p></section>
-  ${isMgr()?`<section class="band"><h2>Tổng hợp cả nhóm tháng ${m}/${y}</h2><div class="scroll"><table><thead><tr><th>Nhân viên</th><th class="r">Công</th><th class="r">Phép</th><th class="r">Muộn hạn mức</th><th class="r">Muộn vi phạm</th><th class="r">Về sớm</th><th class="r">Đơn quên chấm</th><th class="r">Thiếu / vắng</th></tr></thead><tbody>${S.emps.map(e=>{const s=evalMonth(e.id,mk).st;return `<tr><td>${esc(e.name)}</td><td class="r">${cg(s.cong)}/${s.std}</td><td class="r">${cg(s.paid)}/${RULE.paid}</td><td class="r">${s.lateOk}/${RULE.lateN}</td><td class="r ${s.lateBad?'badc':''}">${s.lateBad}</td><td class="r ${s.early?'badc':''}">${s.early}</td><td class="r">${s.forgot}/${RULE.forgot}</td><td class="r ${s.missing+s.absent?'badc':''}">${s.missing} / ${s.absent}</td></tr>`}).join('')}</tbody></table></div></section>`:''}`;
+  ${isMgr()?`<section class="band"><h2>Tổng hợp tháng ${m}/${y}</h2><div class="scroll"><table><thead><tr><th>Nhân viên</th><th>Team</th><th class="r">Công</th><th class="r">Phép</th><th class="r">Muộn hạn mức</th><th class="r">Muộn vi phạm</th><th class="r">Về sớm</th><th class="r">Đơn quên chấm</th><th class="r">Thiếu / vắng</th></tr></thead><tbody>${activeEmps().map(e=>{const s=evalMonth(e.id,mk).st;return `<tr><td>${esc(e.full_name)}</td><td>${esc(e.team)}</td><td class="r">${cg(s.cong)}/${s.std}</td><td class="r">${cg(s.paid)}/${RULE.paid}</td><td class="r">${s.lateOk}/${RULE.lateN}</td><td class="r ${s.lateBad?'badc':''}">${s.lateBad}</td><td class="r ${s.early?'badc':''}">${s.early}</td><td class="r">${s.forgot}/${RULE.forgot}</td><td class="r ${s.missing+s.absent?'badc':''}">${s.missing} / ${s.absent}</td></tr>`}).join('')}</tbody></table></div></section>`:''}`;
 };
 
 function tcard(t,ci,now){
-  const left=t.dl-now,od=t.col!=='done'&&left<0,soon=!od&&t.col!=='done'&&left<864e5,pct=Math.min(100,Math.round(t.done/t.target*100)),d=new Date(t.dl);
+  const left=t.dl-now,od=t.col!=='done'&&left<0,soon=!od&&t.col!=='done'&&left<864e5,pct=Math.min(100,Math.round(t.done/Math.max(1,t.target)*100)),d=new Date(t.dl);
   return `<article class="task ${od?'od':soon?'soon':''}"><div class="tt"><span class="tag">${esc(t.type)}</span><span class="pr ${t.prio==='Cao'?'ph':''}">Ưu tiên ${esc(t.prio).toLowerCase()}</span></div><h4>${esc(t.title)}</h4>
-  <p class="mut sm">${esc(empName(t.emp))} · hạn ${pad(d.getHours())}:${pad(d.getMinutes())} ${fd(ymd(d))} · <b class="${od?'badc':soon?'warnc':'okc'}">${t.col==='done'?'Đã xong':rel(left)}</b></p>
+  <p class="mut sm">${esc(empName(t.emp))} · hạn ${vnHM(d.toISOString())} ${fd(fDate.format(d))} · <b class="${od?'badc':soon?'warnc':'okc'}">${t.col==='done'?'Đã xong':rel(left)}</b></p>
   <div class="prog"><button type="button" class="mini" data-act="tq" data-id="${t.id}" data-n="-1" aria-label="Giảm tiến độ">−</button><div class="bar"><i style="width:${pct}%"></i></div><button type="button" class="mini" data-act="tq" data-id="${t.id}" data-n="1" aria-label="Tăng tiến độ">+</button><span class="nw">${t.done}/${t.target}</span></div>
-  <div class="mv">${ci>0?`<button type="button" class="btn sm" data-act="tm" data-id="${t.id}" data-n="-1">← Lùi</button>`:'<span></span>'}${ci<3?`<button type="button" class="btn sm" data-act="tm" data-id="${t.id}" data-n="1">${['Bắt đầu','Gửi duyệt','Duyệt xong'][ci]} →</button>`:''}${isMgr()?`<button type="button" class="link" data-act="tdel" data-id="${t.id}">Xoá</button>`:''}</div></article>`;
+  <div class="mv">${ci>0?`<button type="button" class="btn sm" data-act="tm" data-id="${t.id}" data-n="-1">← Lùi</button>`:'<span></span>'}${ci<3&&!(ci===2&&!isMgr())?`<button type="button" class="btn sm" data-act="tm" data-id="${t.id}" data-n="1">${['Bắt đầu','Gửi duyệt','Duyệt xong'][ci]} →</button>`:''}${isMgr()?`<button type="button" class="link" data-act="tdel" data-id="${t.id}">Xoá</button>`:''}</div></article>`;
 }
 V['cong-viec']=()=>{
-  const now=Date.now(),list=S.tasks.filter(t=>isMgr()||t.emp===S.me),od=list.filter(t=>t.col!=='done'&&t.dl<now).length;
+  const now=Date.now(),list=S.tasks.filter(t=>isMgr()||t.emp===ME()),od=list.filter(t=>t.col!=='done'&&t.dl<now).length,T=todayS();
   const COLS=[['todo','Cần làm'],['doing','Đang làm'],['review','Chờ duyệt'],['done','Hoàn thành']];
-  const T=ymd(new Date());
   return `${isMgr()?`<section class="band"><form class="card form inline" id="fTask"><h2>Giao việc mới</h2><div class="grid">
     <label class="w2">Tên công việc<input name="title" required placeholder="Ví dụ: Apply 10 dự án ngách Fashion trên UpPromote"></label>
     <label>Loại việc<select name="type">${opts(['Apply dự án','Đăng video','Follow-up duyệt','Lên camp Ads','Báo cáo','Khác'])}</select></label>
-    <label>Giao cho<select name="emp">${S.emps.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select></label>
+    <label>Giao cho<select name="emp">${empOpts(activeEmps(),S.view)}</select></label>
     <label>Hạn chót<input type="datetime-local" name="dl" required value="${T}T17:30"></label>
     <label>Chỉ tiêu (số lượng)<input type="number" name="target" min="1" value="10" required></label>
     <label>Ưu tiên<select name="prio">${opts(['Cao','Trung bình','Thấp'],'Trung bình')}</select></label>
   </div><button class="btn pri">Giao việc</button></form></section>`:''}
-  <section class="band"><div class="mhead"><h2>${isMgr()?'Công việc cả nhóm':'Việc của '+esc(empName(S.me))}</h2>${od?`<span class="chip bad">${od} việc quá hạn</span>`:''}</div>
+  <section class="band"><div class="mhead"><h2>${isMgr()?'Công việc của nhóm':'Việc của tôi'}</h2>${od?`<span class="chip bad">${od} việc quá hạn</span>`:''}</div>
   <div class="kanban">${COLS.map(([k,l],ci)=>{const cs=list.filter(t=>t.col===k).sort((a,b)=>a.dl-b.dl);return `<div class="col"><h3>${l} <small>${cs.length}</small></h3>${cs.map(t=>tcard(t,ci,now)).join('')||'<p class="mut sm" style="margin:4px">Trống</p>'}</div>`}).join('')}</div>
   ${isMgr()?'':'<p class="mut sm">Bấm + / − để cập nhật số lượng đã làm. Chỉ quản lý mới chuyển được việc từ “Chờ duyệt” sang “Hoàn thành”.</p>'}</section>`;
 };
 
 V['du-an']=()=>{
-  const T=ymd(new Date()),F=S.pf,base=S.projects.filter(p=>isMgr()||p.emp===S.me);
+  const T=todayS(),F=S.pf,base=S.projects.filter(p=>isMgr()||p.emp===ME());
   const list=base.filter(p=>(!F.st||p.status===F.st)&&(!F.pl||p.plat===F.pl)).sort((a,b)=>b.applied.localeCompare(a.applied));
   const c=k=>base.filter(p=>p.status===k).length,dec=c('approved')+c('rejected');
-  const todayN=base.filter(p=>p.applied===T).length,target=S.cfg.applyT*(isMgr()?S.emps.length:1);
+  const ppl=isMgr()?activeEmps().length:1,todayN=base.filter(p=>p.applied===T).length,target=S.cfg.applyT*ppl;
   const stale=base.filter(p=>p.status==='pending'&&daysBetween(p.applied,T)>7).length;
   const SN={pending:'Chờ duyệt',approved:'Đã duyệt',rejected:'Từ chối'};
   return `<section class="band"><div class="kpis">
@@ -420,161 +465,176 @@ V['du-an']=()=>{
   <section class="band"><form class="card form inline" id="fProj"><h2>Thêm dự án vừa apply</h2><div class="grid">
     <label class="w2">Tên dự án / brand<input name="name" required placeholder="Tên shop hoặc brand"></label>
     <label>Nền tảng<select name="plat">${opts(PLATS)}</select></label><label>Ngách<select name="niche">${opts(NICHES)}</select></label>
-    <label>Hoa hồng (%)<input type="number" name="comm" min="0" max="100" value="10"></label><label>Ngày apply<input type="date" name="applied" value="${T}" max="${T}"></label>
+    <label>Hoa hồng (%)<input type="number" name="comm" min="0" max="100" step="0.1" value="10"></label><label>Ngày apply<input type="date" name="applied" value="${T}" max="${T}"></label>
   </div><button class="btn pri">Thêm dự án</button></form></section>
   <section class="band"><div class="mhead"><h2>Danh sách dự án (${list.length})</h2><div class="filters"><select data-f="st" aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option>${Object.entries(SN).map(([k,v])=>`<option value="${k}"${F.st===k?' selected':''}>${v}</option>`).join('')}</select><select data-f="pl" aria-label="Lọc nền tảng"><option value="">Mọi nền tảng</option>${opts(PLATS,F.pl)}</select></div></div>
-  <table class="stack"><thead><tr><th>Dự án</th><th>Nền tảng</th><th>Ngách</th><th>Ngày apply</th><th>Trạng thái</th><th>Link affiliate</th><th class="r">Hoa hồng</th>${isMgr()?'<th>Người apply</th>':''}<th></th></tr></thead><tbody>${list.map(p=>{const age=daysBetween(p.applied,T);return `<tr><td><b>${esc(p.name)}</b>${p.status==='pending'&&age>7?`<br><span class="chip bad">Chờ ${age} ngày · follow-up</span>`:''}</td><td>${esc(p.plat)}</td><td>${esc(p.niche)}</td><td class="nw">${fd(p.applied)}</td><td><select data-ps="${p.id}" aria-label="Trạng thái">${Object.entries(SN).map(([k,v])=>`<option value="${k}"${p.status===k?' selected':''}>${v}</option>`).join('')}</select></td><td>${p.status==='approved'?`<input data-plink="${p.id}" value="${esc(p.link)}" placeholder="Dán link affiliate" aria-label="Link affiliate">`:'<span class="mut">—</span>'}</td><td class="r">${esc(p.comm)}%</td>${isMgr()?`<td>${esc(empName(p.emp))}</td>`:''}<td><button type="button" class="link" data-act="pdel" data-id="${p.id}">Xoá</button></td></tr>`}).join('')||'<tr><td colspan="9" class="mut">Không có dự án nào khớp bộ lọc.</td></tr>'}</tbody></table></section>`;
+  <table class="stack"><thead><tr><th>Dự án</th><th>Nền tảng</th><th>Ngách</th><th>Ngày apply</th><th>Trạng thái</th><th>Link affiliate</th><th class="r">Hoa hồng</th>${isMgr()?'<th>Người apply</th>':''}<th></th></tr></thead><tbody>${list.map(p=>{const age=daysBetween(p.applied,T);return `<tr><td><b>${esc(p.name)}</b>${p.status==='pending'&&age>7?`<br><span class="chip bad">Chờ ${age} ngày · follow-up</span>`:''}</td><td>${esc(p.plat)}</td><td>${esc(p.niche)}</td><td class="nw">${fd(p.applied)}</td><td><select data-ps="${p.id}" aria-label="Trạng thái">${Object.entries(SN).map(([k,v])=>`<option value="${k}"${p.status===k?' selected':''}>${v}</option>`).join('')}</select></td><td>${p.status==='approved'?`<input data-plink="${p.id}" value="${esc(p.link)}" placeholder="Dán link affiliate" aria-label="Link affiliate">`:'<span class="mut">—</span>'}</td><td class="r">${esc(p.comm)}%</td>${isMgr()?`<td>${esc(empName(p.emp))}</td>`:''}<td><button type="button" class="link" data-act="pdel" data-id="${p.id}">${S.confirm==='p'+p.id?'Bấm lần nữa để xoá':'Xoá'}</button></td></tr>`}).join('')||'<tr><td colspan="9" class="mut">Chưa có dự án nào.</td></tr>'}</tbody></table></section>`;
 };
 
 V['video']=()=>{
-  const T=ymd(new Date()),w0=ymd(addDays(today0(),-6)),base=S.videos.filter(v=>isMgr()||v.emp===S.me),wk=base.filter(v=>v.date>=w0);
-  const td=base.filter(v=>v.date===T).length,target=S.cfg.videoT*(isMgr()?S.emps.length:1),s=k=>wk.reduce((a,v)=>a+(+v[k]||0),0);
-  const appr=S.projects.filter(p=>p.status==='approved'&&(isMgr()||p.emp===S.me)).map(p=>p.name);
+  const T=todayS(),w0=ymd(addDays(today0(),-6)),base=S.videos.filter(v=>isMgr()||v.emp===ME()),wk=base.filter(v=>v.date>=w0);
+  const td=base.filter(v=>v.date===T).length,target=S.cfg.videoT*(isMgr()?activeEmps().length:1),s=k=>wk.reduce((a,v)=>a+(+v[k]||0),0);
+  const appr=S.projects.filter(p=>p.status==='approved'&&p.emp===ME()).map(p=>p.name);
   const byCh=CHANNELS.map(ch=>[ch,wk.filter(v=>v.ch===ch).length]),mx=Math.max(1,...byCh.map(x=>x[1]));
   return `<section class="band"><div class="kpis">${kpi('Video hôm nay',`${td}/${target}`,td>=target?'Đạt chỉ tiêu ngày':`Còn thiếu ${target-td} video`,td<target)}${kpi('Video 7 ngày',wk.length)}${kpi('Lượt xem 7 ngày',num(s('views')))}${kpi('Click 7 ngày',num(s('clicks')))}${kpi('Đơn hàng 7 ngày',num(s('orders')))}</div></section>
   <section class="band"><div class="two">
   <form class="card form" id="fVid"><h2>Ghi nhận video đã đăng</h2>
     <div class="row"><label>Ngày đăng<input type="date" name="date" value="${T}" max="${T}"></label><label>Kênh<select name="ch">${opts(CHANNELS)}</select></label></div>
     <label>Link video<input name="link" type="url" placeholder="https://"></label>
-    <label>Dự án gắn link<select name="proj">${opts(appr.length?appr:['(chưa có dự án đã duyệt)'])}</select></label>
+    <label>Dự án gắn link<select name="proj">${appr.length?opts(appr):'<option value="">(chưa có dự án đã duyệt)</option>'}</select></label>
     <div class="row"><label>Lượt xem<input type="number" name="views" min="0" value="0"></label><label>Click<input type="number" name="clicks" min="0" value="0"></label></div>
     <label>Đơn hàng<input type="number" name="orders" min="0" value="0"></label>
     <button class="btn pri">Lưu video</button></form>
   <div class="card"><h2>Video theo kênh, 7 ngày</h2>${byCh.map(([ch,n])=>`<div class="hbar"><span>${ch}</span><div class="bar"><i style="width:${n/mx*100}%"></i></div><b class="r">${n}</b></div>`).join('')}</div>
   </div></section>
-  <section class="band"><h2>Danh sách video</h2><table class="stack"><thead><tr><th>Ngày</th><th>Kênh</th><th>Dự án</th><th>Link</th><th class="r">Lượt xem</th><th class="r">Click</th><th class="r">Đơn</th>${isMgr()?'<th>Nhân viên</th>':''}<th></th></tr></thead><tbody>${[...base].sort((a,b)=>b.date.localeCompare(a.date)).map(v=>`<tr><td class="nw">${fd(v.date)}</td><td>${esc(v.ch)}</td><td>${esc(v.proj)}</td><td>${/^https?:\/\//.test(v.link)?`<a href="${esc(v.link)}" target="_blank" rel="noopener">Mở video</a>`:'<span class="mut">—</span>'}</td><td class="r">${num(v.views)}</td><td class="r">${num(v.clicks)}</td><td class="r">${num(v.orders)}</td>${isMgr()?`<td>${esc(empName(v.emp))}</td>`:''}<td><button type="button" class="link" data-act="vdel" data-id="${v.id}">Xoá</button></td></tr>`).join('')||'<tr><td colspan="9" class="mut">Chưa có video.</td></tr>'}</tbody></table></section>`;
+  <section class="band"><h2>Danh sách video</h2><table class="stack"><thead><tr><th>Ngày</th><th>Kênh</th><th>Dự án</th><th>Link</th><th class="r">Lượt xem</th><th class="r">Click</th><th class="r">Đơn</th>${isMgr()?'<th>Nhân viên</th>':''}<th></th></tr></thead><tbody>${[...base].sort((a,b)=>b.date.localeCompare(a.date)).map(v=>`<tr><td class="nw">${fd(v.date)}</td><td>${esc(v.ch)}</td><td>${esc(v.proj)}</td><td>${/^https?:\/\//.test(v.link)?`<a href="${esc(v.link)}" target="_blank" rel="noopener">Mở video</a>`:'<span class="mut">—</span>'}</td><td class="r">${num(v.views)}</td><td class="r">${num(v.clicks)}</td><td class="r">${num(v.orders)}</td>${isMgr()?`<td>${esc(empName(v.emp))}</td>`:''}<td><button type="button" class="link" data-act="vdel" data-id="${v.id}">${S.confirm==='v'+v.id?'Bấm lần nữa để xoá':'Xoá'}</button></td></tr>`).join('')||'<tr><td colspan="9" class="mut">Chưa có video.</td></tr>'}</tbody></table></section>`;
 };
 
 V['tong-quan']=()=>{
-  const T=ymd(new Date()),now=Date.now(),ids=isMgr()?S.emps.map(e=>e.id):[S.me],n=ids.length;
+  const T=todayS(),now=Date.now(),ids=isMgr()?activeEmps().map(e=>e.id):[ME()],n=ids.length;
   const P=S.projects.filter(p=>ids.includes(p.emp)),Vd=S.videos.filter(v=>ids.includes(v.emp)),Tk=S.tasks.filter(t=>ids.includes(t.emp));
   const apT=P.filter(p=>p.applied===T).length,apr=P.filter(p=>p.approvedAt===T).length,vT=Vd.filter(v=>v.date===T).length,od=Tk.filter(t=>t.col!=='done'&&t.dl<now).length;
   const at=S.cfg.applyT*n,vt=S.cfg.videoT*n;
   const days=[...Array(7)].map((_,i)=>ymd(addDays(today0(),i-6))),ser=days.map(d=>[P.filter(p=>p.applied===d).length,P.filter(p=>p.approvedAt===d).length]);
-  const mx=Math.max(at,...ser.map(x=>x[0]))*1.15;
+  const mx=Math.max(at,1,...ser.map(x=>x[0]))*1.15;
   const due=Tk.filter(t=>t.col!=='done').sort((a,b)=>a.dl-b.dl).slice(0,5);
-  const me=isMgr()?null:evalMonth(S.me,mkey(T)).st;
-  return `<section class="band"><h2>Hôm nay, ${DOW[new Date().getDay()].toLowerCase()} ${fd(T)} · ${isMgr()?'cả nhóm':esc(empName(S.me))}</h2><div class="kpis">
-    ${kpi('Dự án đã apply',`${apT}/${at}`,apT>=at?'Đạt chỉ tiêu':`Còn ${at-apT} dự án`)}${kpi('Dự án được duyệt',apr,'trong hôm nay')}${kpi('Video đã đăng',`${vT}/${vt}`,vT>=vt?'Đạt chỉ tiêu':`Còn ${vt-vT} video`)}${kpi('Việc quá hạn',od,od?'Cần xử lý ngay':'Không có',od)}${me?kpi('Công tháng này',`${cg(me.cong)}/${me.std}`,`Phép ${cg(me.paid)}/${RULE.paid} · muộn ${me.lateOk}/${RULE.lateN}`):''}
+  const me=evalMonth(ME(),mkey(T)).st,pend=S.reqs.filter(r=>r.status==='pending'&&r.emp!==ME()).length;
+  return `<section class="band"><h2>Hôm nay, ${DOW[today0().getDay()].toLowerCase()} ${fd(T)} · ${isMgr()?'nhóm của bạn':esc(S.self.full_name)}</h2><div class="kpis">
+    ${kpi('Dự án đã apply',`${apT}/${at}`,apT>=at?'Đạt chỉ tiêu':`Còn ${at-apT} dự án`)}${kpi('Dự án được duyệt',apr,'trong hôm nay')}${kpi('Video đã đăng',`${vT}/${vt}`,vT>=vt?'Đạt chỉ tiêu':`Còn ${vt-vT} video`)}${kpi('Việc quá hạn',od,od?'Cần xử lý ngay':'Không có',od)}${isMgr()?kpi('Đơn chờ duyệt',pend,pend?'<a href="#don-tu">Duyệt ngay</a>':'Không có',pend):kpi('Công tháng này',`${cg(me.cong)}/${me.std}`,`Phép ${cg(me.paid)}/${RULE.paid} · muộn ${me.lateOk}/${RULE.lateN}`)}
   </div></section>
   <section class="band"><div class="two"><div><h2>Apply và duyệt, 7 ngày</h2>
-    <div class="vbars"><div class="tline" style="bottom:${at/mx*100}%"><span>Chỉ tiêu ${at}/ngày</span></div>${ser.map(([a,b])=>`<div class="vb"><i style="height:${a/mx*100}%"><em>${a}</em></i><i class="ap" style="height:${b/mx*100}%">${b?`<em>${b}</em>`:''}</i></div>`).join('')}</div>
+    <div class="vbars"><div class="tline" style="bottom:${at/mx*100}%"><span>Chỉ tiêu ${at}/ngày</span></div>${ser.map(([a,b])=>`<div class="vb"><i style="height:${a/mx*100}%">${a?`<em>${a}</em>`:''}</i><i class="ap" style="height:${b/mx*100}%">${b?`<em>${b}</em>`:''}</i></div>`).join('')}</div>
     <div class="vlab">${days.map(d=>`<span>${fd(d)}</span>`).join('')}</div><div class="key"><span><i></i>Đã apply</span><span><i class="ap"></i>Được duyệt</span></div></div>
     <div><h2>Việc sắp đến hạn</h2><ul class="due">${due.map(t=>`<li><span>${esc(t.title)}${isMgr()?` <span class="mut">· ${esc(empName(t.emp))}</span>`:''}</span><b class="nw ${t.dl<now?'badc':t.dl-now<864e5?'warnc':''}">${rel(t.dl-now)}</b></li>`).join('')||'<li class="mut">Không có việc đang mở.</li>'}</ul><p><a href="#cong-viec">Xem bảng công việc</a></p></div>
   </div></section>
-  ${isMgr()?`<section class="band"><h2>Xếp hạng nhân viên, 7 ngày</h2><div class="scroll"><table><thead><tr><th>Nhân viên</th><th class="r">Apply</th><th class="r">Được duyệt</th><th class="r">Video</th><th class="r">Lượt xem</th><th class="r">Việc quá hạn</th><th class="r">Lỗi chấm công tháng</th></tr></thead><tbody>${S.emps.map(e=>{const w0=days[0],p=S.projects.filter(x=>x.emp===e.id),v=S.videos.filter(x=>x.emp===e.id&&x.date>=w0),s=evalMonth(e.id,mkey(T)).st,er=s.lateBad+s.early+s.missing+s.absent;return {e,ap:p.filter(x=>x.applied>=w0).length,ok:p.filter(x=>x.approvedAt>=w0).length,vc:v.length,vw:v.reduce((a,x)=>a+x.views,0),od:S.tasks.filter(t=>t.emp===e.id&&t.col!=='done'&&t.dl<now).length,er}}).sort((a,b)=>b.ap-a.ap).map(r=>`<tr><td>${esc(r.e.name)}</td><td class="r">${r.ap}</td><td class="r">${r.ok}</td><td class="r">${r.vc}</td><td class="r">${num(r.vw)}</td><td class="r ${r.od?'badc':''}">${r.od}</td><td class="r ${r.er?'badc':''}">${r.er}</td></tr>`).join('')}</tbody></table></div></section>`:''}`;
+  ${isMgr()?`<section class="band"><h2>Xếp hạng nhân viên, 7 ngày</h2><div class="scroll"><table><thead><tr><th>Nhân viên</th><th class="r">Apply</th><th class="r">Được duyệt</th><th class="r">Video</th><th class="r">Lượt xem</th><th class="r">Việc quá hạn</th><th class="r">Lỗi chấm công tháng</th></tr></thead><tbody>${activeEmps().map(e=>{const w0=days[0],p=S.projects.filter(x=>x.emp===e.id),v=S.videos.filter(x=>x.emp===e.id&&x.date>=w0),s=evalMonth(e.id,mkey(T)).st;return {e,ap:p.filter(x=>x.applied>=w0).length,ok:p.filter(x=>x.approvedAt>=w0).length,vc:v.length,vw:v.reduce((a,x)=>a+x.views,0),od:S.tasks.filter(t=>t.emp===e.id&&t.col!=='done'&&t.dl<now).length,er:s.lateBad+s.early+s.missing+s.absent}}).sort((a,b)=>b.ap-a.ap).map(r=>`<tr><td>${esc(r.e.full_name)}</td><td class="r">${r.ap}</td><td class="r">${r.ok}</td><td class="r">${r.vc}</td><td class="r">${num(r.vw)}</td><td class="r ${r.od?'badc':''}">${r.od}</td><td class="r ${r.er?'badc':''}">${r.er}</td></tr>`).join('')}</tbody></table></div></section>`:''}`;
 };
 
+V['nhan-su']=()=>{
+  const ad=isAdmin(),codes=Object.fromEntries(S.codes.map(c=>[c.emp_id,c.code])),teams=[...new Set(S.emps.map(e=>e.team).filter(Boolean))];
+  const rows=S.emps.map(e=>{
+    const acc=e.auth_id?'<span class="chip ok">Đã kích hoạt</span>':codes[e.id]?`<span class="chip warn">Chờ kích hoạt</span><br><span class="mut sm">Mã: <b>${esc(codes[e.id])}</b></span>`:'<span class="chip">Chưa có mã</span>';
+    if(ad&&S.editEmp===e.id)return `<tr><td><input data-ef="full_name" value="${esc(e.full_name)}" aria-label="Họ tên"><input data-ef="phone" value="${esc(e.phone)}" placeholder="SĐT" aria-label="SĐT" style="margin-top:4px"></td><td class="mut sm">${esc(e.email)}</td><td><select data-ef="role" aria-label="Vai trò" ${e.id===ME()?'disabled':''}>${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${e.role===k?' selected':''}>${v}</option>`).join('')}</select></td><td><input data-ef="team" value="${esc(e.team)}" list="teamList" aria-label="Team"></td><td>${acc}</td><td></td><td class="acts"><button type="button" class="btn sm pri" data-act="empSave" data-id="${e.id}">Lưu</button><button type="button" class="btn sm" data-act="empEdit" data-id="">Huỷ</button></td></tr>`;
+    const k=S.confirm;
+    return `<tr${e.active?'':' style="opacity:.55"'}><td><b>${esc(e.full_name)}</b>${e.phone?`<br><span class="mut sm">${esc(e.phone)}</span>`:''}</td><td class="mut sm">${esc(e.email)}</td><td>${ROLE[e.role]}</td><td>${esc(e.team)||'<span class="mut">—</span>'}</td><td>${acc}</td><td>${e.device_id?'Đã gắn':'<span class="mut">Chưa</span>'}${e.active?'':'<br><span class="chip bad">Đã khoá</span>'}</td><td class="acts">${ad?`<button type="button" class="btn sm" data-act="empEdit" data-id="${e.id}">Sửa</button>${e.id!==ME()?`<button type="button" class="btn sm" data-act="code" data-id="${e.id}">${k==='c'+e.id?'Bấm lần nữa để xác nhận':e.auth_id?'Cấp lại mã':codes[e.id]?'Tạo mã mới':'Tạo mã kích hoạt'}</button>${e.device_id?`<button type="button" class="btn sm" data-act="dev" data-id="${e.id}">${k==='d'+e.id?'Bấm lần nữa':'Đặt lại thiết bị'}</button>`:''}<button type="button" class="btn sm ${e.active?'danger':''}" data-act="lock" data-id="${e.id}">${k==='l'+e.id?'Bấm lần nữa':e.active?'Khoá':'Mở khoá'}</button>`:''}`:''}</td></tr>`}).join('');
+  return `${ad?`<section class="band"><div class="two">
+  <form class="card form" id="fEmp"><h2>Thêm nhân viên</h2>
+    <label>Họ tên<input name="full_name" required></label>
+    <div class="row"><label>Email<input type="email" name="email" required></label><label>Số điện thoại<input name="phone" inputmode="tel"></label></div>
+    <div class="row"><label>Vai trò<select name="role"><option value="employee">Nhân viên</option><option value="manager">Quản lý</option><option value="admin">Admin</option></select></label><label>Team<input name="team" list="teamList" placeholder="Ví dụ: Affiliate 1"></label></div>
+    <button class="btn pri">Thêm và tạo mã kích hoạt</button>
+    <p class="mut sm" style="margin:0">Quản lý chỉ xem và duyệt được dữ liệu của nhân viên cùng team.</p></form>
+  <div class="card"><h2>Gửi thông tin đăng nhập</h2>${S.invite?`<p class="mut sm" style="margin:0">Gửi tin nhắn này cho ${esc(S.invite.name)} qua Zalo hoặc email:</p><div class="invite" id="inviteText">${esc(inviteText(S.invite))}</div><button type="button" class="btn pri" data-act="copyInvite">Sao chép tin nhắn</button>`:'<p class="mut">Sau khi thêm nhân viên hoặc cấp lại mã, nội dung tin nhắn gửi cho họ sẽ hiện ở đây.</p><ol class="rules"><li>Admin thêm nhân viên, hệ thống tạo mã kích hoạt 8 ký tự.</li><li>Nhân viên mở link, chọn “Kích hoạt tài khoản”, nhập email, mã và tự đặt mật khẩu.</li><li>Lần chấm công đầu tiên, điện thoại của nhân viên được gắn vào tài khoản.</li><li>Quên mật khẩu hoặc đổi máy: Admin bấm “Cấp lại mã” hoặc “Đặt lại thiết bị”. Dữ liệu cũ vẫn giữ nguyên.</li></ol>'}</div>
+  </div></section>`:''}
+  <section class="band"><h2>Nhân sự (${S.emps.length})</h2><datalist id="teamList">${teams.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
+  <table class="stack"><thead><tr><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Team</th><th>Tài khoản</th><th>Thiết bị</th><th></th></tr></thead><tbody>${rows}</tbody></table></section>`;
+};
+const inviteText=i=>`Chào ${i.name}, đây là tài khoản chấm công AG MEDIA của bạn.\nLink: ${APP_URL}\nEmail: ${i.email}\nMã kích hoạt: ${i.code}\nCách làm: mở link → chọn “Kích hoạt tài khoản” → nhập email, mã kích hoạt và tự đặt mật khẩu. Nên mở bằng điện thoại bạn dùng để chấm công.`;
+
 V['quy-dinh']=()=>{
-  const c=S.cfg,dis=isMgr()?'':'disabled';
+  const c=S.cfg,dis=isAdmin()?'':'disabled';
   return `<section class="band"><div class="two"><div><h2>Quy định chấm công</h2><ol class="rules">
     <li><b>Giờ vào:</b> 09:00, từ Thứ Hai đến Thứ Bảy. Chủ nhật nghỉ.</li>
     <li><b>Giờ ra:</b> 17:30 từ Thứ Hai đến Thứ Sáu, 16:00 vào Thứ Bảy.</li>
-    <li><b>Phép có công:</b> ${RULE.paid} ngày mỗi tháng, chỉ được tính công khi có đơn xin nghỉ được duyệt. Nghỉ nửa ngày tính 0,5 ngày. Đơn vượt hạn mức phải chuyển sang nghỉ không lương.</li>
+    <li><b>Phép có công:</b> ${RULE.paid} ngày mỗi tháng, chỉ tính công khi có đơn xin nghỉ được duyệt. Nghỉ nửa ngày tính 0,5 ngày. Đơn vượt hạn mức phải chuyển sang nghỉ không lương.</li>
     <li><b>Đi muộn:</b> được ${RULE.lateN} lần mỗi tháng, mỗi lần không quá ${RULE.lateMax} phút. Muộn quá ${RULE.lateMax} phút hoặc từ lần thứ ${RULE.lateN+1} trở đi tính vi phạm.</li>
     <li><b>Quên chấm công:</b> tối đa ${RULE.forgot} lần mỗi tháng, phải làm đơn quên check-in hoặc check-out. Đơn được duyệt thì giờ thực tế được bổ sung vào bảng công.</li>
     <li><b>Ngày thiếu giờ vào hoặc giờ ra</b> mà không có đơn được duyệt thì chưa tính công.</li>
-    <li><b>Về sớm</b> trước giờ ra tính vi phạm <span class="mut">(quy định gợi ý thêm, có thể bỏ)</span>.</li>
-    <li><b>Vị trí:</b> chỉ chấm được trong bán kính ${c.radius} m quanh văn phòng AG MEDIA (${c.lat}, ${c.lng}). <a href="https://www.google.com/maps?q=${c.lat},${c.lng}" target="_blank" rel="noopener">Xem trên Google Maps</a></li>
+    <li><b>Về sớm</b> trước giờ ra tính vi phạm.</li>
+    <li><b>Vị trí và thiết bị:</b> chỉ chấm được trong bán kính ${c.radius} m quanh văn phòng AG MEDIA, trên điện thoại đã đăng ký. Giờ chấm công lấy theo máy chủ. <a href="https://www.google.com/maps?q=${c.lat},${c.lng}" target="_blank" rel="noopener">Xem vị trí trên Google Maps</a></li>
   </ol></div>
-  <form class="card form" id="fCfg"><h2>Cài đặt</h2>${isMgr()?'':'<p class="mut sm" style="margin:0">Chuyển vai trò sang Quản lý để sửa.</p>'}
+  <form class="card form" id="fCfg"><h2>Cài đặt</h2>${isAdmin()?'':'<p class="mut sm" style="margin:0">Chỉ Admin sửa được phần này.</p>'}
     <div class="row"><label>Vĩ độ văn phòng<input name="lat" type="number" step="any" value="${c.lat}" ${dis}></label><label>Kinh độ văn phòng<input name="lng" type="number" step="any" value="${c.lng}" ${dis}></label></div>
     <label>Bán kính cho phép (m)<input name="radius" type="number" min="20" max="2000" value="${c.radius}" ${dis}></label>
     <div class="row"><label>Chỉ tiêu apply / người / ngày<input name="applyT" type="number" min="1" value="${c.applyT}" ${dis}></label><label>Chỉ tiêu video / người / ngày<input name="videoT" type="number" min="1" value="${c.videoT}" ${dis}></label></div>
-    ${isMgr()?'<button class="btn pri">Lưu cài đặt</button>':''}
-    <button type="button" class="link" data-act="reset" style="justify-self:start">Khôi phục dữ liệu mẫu</button>
+    ${isAdmin()?'<button class="btn pri">Lưu cài đặt</button>':''}
   </form></div></section>`;
 };
 
-const TABS=[['tong-quan','Tổng quan'],['cham-cong','Chấm công'],['don-tu','Đơn từ'],['bang-cong','Bảng công'],['cong-viec','Giao việc'],['du-an','Dự án Affiliate'],['video','Video'],['quy-dinh','Quy định & cài đặt']];
-const route=()=>{const h=location.hash.slice(1);return TABS.some(t=>t[0]===h)?h:'cham-cong'};
+/* ===== khung ===== */
+const TABS=[['tong-quan','Tổng quan'],['cham-cong','Chấm công'],['don-tu','Đơn từ'],['bang-cong','Bảng công'],['cong-viec','Giao việc'],['du-an','Dự án Affiliate'],['video','Video'],['nhan-su','Nhân sự',1],['quy-dinh','Quy định & cài đặt']];
+const tabs=()=>TABS.filter(t=>!t[2]||isMgr());
+const route=()=>{const h=location.hash.slice(1);return tabs().some(t=>t[0]===h)?h:'cham-cong'};
 function render(){
-  $('#who').innerHTML=`<label>Vai trò<select id="role"><option value="emp">Nhân viên</option><option value="mgr">Quản lý</option></select></label><label>${isMgr()?'Xem nhân viên':'Tài khoản'}<select id="me">${S.emps.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select></label>`;
-  $('#role').value=S.role;$('#me').value=S.me;
-  const r=route(),pend=S.reqs.filter(x=>x.status==='pending').length;
-  $('#nav').innerHTML=TABS.map(([k,l])=>`<a href="#${k}" class="${k===r?'on':''}">${l}${k==='don-tu'&&isMgr()&&pend?`<i>${pend}</i>`:''}</a>`).join('');
+  if(!sb){$('#view').innerHTML='<p class="loading">Không tải được thư viện kết nối máy chủ. Kiểm tra mạng rồi tải lại trang.</p>';return}
+  if(!S.ready){$('#view').innerHTML='<p class="loading">Đang tải…</p>';return}
+  if(!S.self){$('#who').innerHTML='';$('#navwrap').hidden=true;$('#sub').textContent='Đăng nhập để chấm công và xem công việc';$('#view').innerHTML=authView();return}
+  const e=S.self;$('#navwrap').hidden=false;
+  $('#sub').textContent=`${e.full_name} · ${ROLE[e.role]}${e.team?' · '+e.team:''}`;
+  $('#who').innerHTML=`${isMgr()?`<label>Xem nhân viên<select id="viewSel">${empOpts(S.emps,S.view)}</select></label>`:''}<button type="button" class="tb" data-act="reload">Làm mới</button><button type="button" class="tb" data-act="logout">Đăng xuất</button>`;
+  const r=route(),pend=S.reqs.filter(x=>x.status==='pending'&&x.emp!==ME()).length;
+  $('#nav').innerHTML=tabs().map(([k,l])=>`<a href="#${k}" class="${k===r?'on':''}">${l}${k==='don-tu'&&isMgr()&&pend?`<i>${pend}</i>`:''}</a>`).join('');
   $('#view').innerHTML=V[r]();
   if(r==='don-tu'){leavePrev();forgotPrev(true)}
 }
 
-function punch(k){
-  const d=new Date(),ds=ymd(d);if(!shift(d))return toast('Chủ nhật không có ca làm');
-  if(!G.pos)return toast('Chưa có vị trí, bấm “Lấy vị trí GPS” trước');
-  const dist=distM(G.pos);if(dist>S.cfg.radius)return toast(`Bạn đang cách văn phòng ${dist} m, ngoài bán kính ${S.cfg.radius} m`);
-  S.att[S.me]=S.att[S.me]||{};const rec=S.att[S.me][ds]=S.att[S.me][ds]||{},t=hm(nowMin());
-  if(k==='in'){if(rec.in)return toast('Hôm nay đã check-in lúc '+rec.in);rec.in=t;rec.inD=dist}
-  else{if(!rec.in)return toast('Chưa check-in. Nếu quên, hãy làm đơn quên chấm công');rec.out=t;rec.outD=dist}
-  save();render();const td=evalMonth(S.me,mkey(ds)).days.find(x=>x.ds===ds);
-  toast(`${k==='in'?'Check-in':'Check-out'} lúc ${t} · ${td.info.label}`,1);
-}
+/* ===== hành động ===== */
 function locate(){
   if(!navigator.geolocation){G.msg='Trình duyệt này không hỗ trợ định vị.';render();return}
   G.msg='Đang lấy vị trí…';render();
-  try{navigator.geolocation.getCurrentPosition(p=>{G.pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy),src:'GPS thiết bị'};G.msg='';render()},
-    e=>{const framed=window.self!==window.top,code=e&&e.code;
-      G.msg=framed?'Bản xem trước trong Claude bị chặn GPS, hãy dùng các nút “Thử vị trí”. Mở bản trên GitHub Pages để lấy GPS thật.'
-        :code===1?'Bạn chưa cho phép truy cập vị trí. Vào cài đặt trình duyệt (Safari/Chrome) → Quyền của trang web → Vị trí → Cho phép, rồi bấm lại.'
-        :code===3?'Lấy vị trí quá lâu. Bật GPS (Dịch vụ định vị), ra gần cửa sổ rồi thử lại.'
-        :'Không xác định được vị trí. Kiểm tra GPS đã bật chưa rồi thử lại.';render()},
-    {enableHighAccuracy:true,timeout:10000,maximumAge:0})}catch(x){G.msg='Không lấy được vị trí ở bản xem trước này, hãy dùng các nút “Thử vị trí”.';render()}
+  try{navigator.geolocation.getCurrentPosition(p=>{G.pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)};G.msg='';render()},
+    e=>{const code=e&&e.code;G.msg=code===1?'Bạn chưa cho phép truy cập vị trí. Vào cài đặt trình duyệt (Safari/Chrome) → Quyền của trang web → Vị trí → Cho phép, rồi bấm lại.':code===3?'Lấy vị trí quá lâu. Bật GPS (Dịch vụ định vị), ra gần cửa sổ rồi thử lại.':'Không xác định được vị trí. Kiểm tra GPS đã bật chưa rồi thử lại.';render()},
+    {enableHighAccuracy:true,timeout:15000,maximumAge:0})}catch(x){G.msg='Không lấy được vị trí trên trình duyệt này.';render()}
 }
-function setReq(id,st){const r=S.reqs.find(x=>x.id===id);if(!r)return;r.status=st;save();render();toast(st==='approved'?'Đã duyệt đơn của '+empName(r.emp):'Đã từ chối đơn')}
-
+function confirmTwice(key){if(S.confirm===key){S.confirm=null;return true}S.confirm=key;render();clearTimeout(confirmTwice.h);confirmTwice.h=setTimeout(()=>{if(S.confirm===key){S.confirm=null;render()}},4000);return false}
 const acts={
-  punch:d=>punch(d.k),locate,
-  sim:d=>{const m=+d.d,k=Math.SQRT1_2;G.pos={lat:S.cfg.lat+m*k/111320,lng:S.cfg.lng+m*k/(111320*Math.cos(S.cfg.lat*Math.PI/180)),acc:12,src:'Vị trí thử'};G.msg='';render()},
-  clearTest:()=>{S.testTime='';save();render()},
-  undoToday:()=>{const ds=ymd(new Date());if(S.att[S.me])delete S.att[S.me][ds];save();render();toast('Đã xoá chấm công hôm nay')},
-  approve:d=>setReq(d.id,'approved'),reject:d=>setReq(d.id,'rejected'),
-  cancel:d=>{S.reqs=S.reqs.filter(r=>r.id!==d.id);save();render();toast('Đã huỷ đơn')},
-  mon:d=>{const[y,m]=S.month.split('-').map(Number);S.month=mkey(ymd(new Date(y,m-1+Number(d.n),1)));save();render()},
-  tq:d=>{const t=S.tasks.find(x=>x.id===d.id);if(!t)return;t.done=Math.max(0,t.done+Number(d.n));save();render()},
-  tm:d=>{const C=['todo','doing','review','done'],t=S.tasks.find(x=>x.id===d.id);if(!t)return;const i=C.indexOf(t.col)+Number(d.n);if(!isMgr()&&t.col==='review'&&i===3)return toast('Chỉ quản lý mới duyệt hoàn thành');t.col=C[Math.max(0,Math.min(3,i))];save();render()},
-  tdel:d=>{S.tasks=S.tasks.filter(x=>x.id!==d.id);save();render()},
-  pdel:d=>{S.projects=S.projects.filter(x=>x.id!==d.id);save();render()},
-  vdel:d=>{S.videos=S.videos.filter(x=>x.id!==d.id);save();render()},
-  reset:()=>{S=seed();G={pos:null,msg:''};save();render();toast('Đã khôi phục dữ liệu mẫu')}
+  authTab:d=>{S.authTab=d.t;render()},
+  logout:async()=>{await sb.auth.signOut();S.self=null;S.view=null;G={pos:null,msg:''};location.hash='';render()},
+  reload:()=>refresh(),
+  locate,
+  punch:async d=>{if(!G.pos)return toast('Chưa có vị trí, bấm “Lấy vị trí GPS” trước');
+    const r=await run(sb.rpc('punch',{p_kind:d.k,p_lat:G.pos.lat,p_lng:G.pos.lng,p_acc:G.pos.acc,p_device:DEVICE}));
+    if(r){await refresh();const T=todayS(),td=evalMonth(ME(),mkey(T)).days.find(x=>x.ds===T);toast(`${d.k==='in'?'Check-in':'Check-out'} lúc ${vnHM(d.k==='in'?r.check_in:r.check_out)} · ${td?td.info.label:''}`,1)}},
+  decide:async d=>{if(await run(sb.rpc('decide_request',{p_id:d.id,p_status:d.st}),d.st==='approved'?'Đã duyệt đơn':'Đã từ chối đơn'))refresh()},
+  cancel:async d=>{if(await run(sb.from('requests').delete().eq('id',d.id),'Đã huỷ đơn'))refresh()},
+  mon:async d=>{const[y,m]=S.month.split('-').map(Number);S.month=mkey(ymd(new Date(y,m-1+Number(d.n),1)));refresh()},
+  tq:async d=>{const t=S.tasks.find(x=>x.id===d.id);if(!t)return;const v=Math.max(0,t.done+Number(d.n));if(await run(sb.from('tasks').update({done:v}).eq('id',t.id))){t.done=v;render()}},
+  tm:async d=>{const C=['todo','doing','review','done'],t=S.tasks.find(x=>x.id===d.id);if(!t)return;const col=C[Math.max(0,Math.min(3,C.indexOf(t.col)+Number(d.n)))];if(await run(sb.from('tasks').update({col}).eq('id',t.id))){t.col=col;render()}},
+  tdel:async d=>{if(confirmTwice('t'+d.id)&&await run(sb.from('tasks').delete().eq('id',d.id),'Đã xoá việc'))refresh()},
+  pdel:async d=>{if(confirmTwice('p'+d.id)&&await run(sb.from('projects').delete().eq('id',d.id),'Đã xoá dự án'))refresh()},
+  vdel:async d=>{if(confirmTwice('v'+d.id)&&await run(sb.from('videos').delete().eq('id',d.id),'Đã xoá video'))refresh()},
+  empEdit:d=>{S.editEmp=d.id||null;render()},
+  empSave:async d=>{const row=document.querySelector(`[data-act="empSave"][data-id="${d.id}"]`).closest('tr'),v={};row.querySelectorAll('[data-ef]').forEach(i=>{if(!i.disabled)v[i.dataset.ef]=i.value.trim()});if(!v.full_name)return toast('Họ tên không được trống');
+    if(await run(sb.from('employees').update(v).eq('id',d.id),'Đã lưu thông tin nhân viên')){S.editEmp=null;refresh()}},
+  code:async d=>{if(!confirmTwice('c'+d.id))return;const e=S.emps.find(x=>x.id===d.id);const code=await run(sb.rpc('admin_new_code',{p_emp:d.id}));if(code){S.invite={name:e.full_name,email:e.email,code};toast('Đã tạo mã kích hoạt mới',1);await refresh();window.scrollTo({top:0,behavior:'smooth'})}},
+  dev:async d=>{if(confirmTwice('d'+d.id)&&await run(sb.rpc('admin_reset_device',{p_emp:d.id}),'Đã đặt lại thiết bị. Lần chấm công tới sẽ gắn máy mới.'))refresh()},
+  lock:async d=>{const e=S.emps.find(x=>x.id===d.id);if(confirmTwice('l'+d.id)&&await run(sb.from('employees').update({active:!e.active}).eq('id',d.id),e.active?'Đã khoá tài khoản':'Đã mở khoá tài khoản'))refresh()},
+  copyInvite:async()=>{try{await navigator.clipboard.writeText(inviteText(S.invite));toast('Đã sao chép, dán vào Zalo hoặc email để gửi')}catch(e){const r=document.createRange();r.selectNodeContents($('#inviteText'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Đã chọn sẵn nội dung, bấm giữ để sao chép')}}
 };
 const subs={
-  fLeave:f=>{
-    const v=Object.fromEntries(new FormData(f));v.part=v.from===v.to?(v.part||'full'):'full';
-    if(!v.from||!v.to||v.to<v.from)return toast('Ngày kết thúc phải bằng hoặc sau ngày bắt đầu');
-    const amt=leaveAmt(v);if(!Object.keys(amt).length)return toast('Khoảng đã chọn không có ngày làm việc');
-    if(v.type==='paid')for(const[m,n]of Object.entries(amt)){const u=paidUsed(S.me,m);if(u+n>RULE.paid)return toast(`Tháng ${+m.slice(5)} chỉ còn ${cg(Math.max(0,RULE.paid-u))} ngày phép có công, đơn này cần ${cg(n)}. Hãy chuyển phần vượt sang “Nghỉ không lương”.`,1)}
-    if(!v.reason.trim())return toast('Hãy ghi lý do xin nghỉ');
-    S.reqs.push({id:uid(),emp:S.me,kind:'leave',type:v.type,from:v.from,to:v.to,part:v.part,reason:v.reason.trim(),status:'pending',at:ymd(new Date())});save();render();toast('Đã gửi đơn xin nghỉ, chờ quản lý duyệt');
-  },
-  fForgot:f=>{
-    const v=Object.fromEntries(new FormData(f)),T=ymd(new Date());
-    if(!v.date||v.date>T)return toast('Không làm đơn cho ngày trong tương lai');
-    if(!shift(parseYmd(v.date)))return toast('Ngày này là Chủ nhật, không có ca làm');
-    if(S.reqs.some(r=>r.emp===S.me&&r.kind==='forgot'&&r.date===v.date&&r.status!=='rejected'))return toast('Ngày này đã có đơn quên chấm công');
-    const u=forgotUsed(S.me,mkey(v.date));if(u>=RULE.forgot)return toast(`Tháng này đã dùng hết ${RULE.forgot} lần quên chấm công. Ngày này tính thiếu công, hãy báo quản lý.`,1);
-    if((v.what!=='out'&&!v.tin)||(v.what!=='in'&&!v.tout))return toast('Hãy điền giờ thực tế');
-    if(!v.reason.trim())return toast('Hãy ghi lý do');
-    S.reqs.push({id:uid(),emp:S.me,kind:'forgot',date:v.date,what:v.what,tin:v.what!=='out'?v.tin:'',tout:v.what!=='in'?v.tout:'',reason:v.reason.trim(),status:'pending',at:T});save();render();toast(`Đã gửi đơn quên chấm công (${u+1}/${RULE.forgot} lần tháng này)`);
-  },
-  fTask:f=>{const v=Object.fromEntries(new FormData(f)),t=new Date(v.dl).getTime();if(!v.title.trim()||!t)return toast('Hãy nhập tên việc và hạn chót');S.tasks.push({id:uid(),title:v.title.trim(),type:v.type,emp:v.emp,dl:t,target:Math.max(1,+v.target||1),done:0,col:'todo',prio:v.prio});save();render();toast('Đã giao việc cho '+empName(v.emp))},
-  fProj:f=>{const v=Object.fromEntries(new FormData(f));if(!v.name.trim())return toast('Hãy nhập tên dự án');S.projects.push({id:uid(),name:v.name.trim(),plat:v.plat,niche:v.niche,comm:+v.comm||0,applied:v.applied||ymd(new Date()),status:'pending',link:'',approvedAt:'',emp:S.me});save();render();toast('Đã thêm dự án, trạng thái: chờ duyệt')},
-  fVid:f=>{const v=Object.fromEntries(new FormData(f));S.videos.push({id:uid(),date:v.date||ymd(new Date()),ch:v.ch,link:v.link.trim(),proj:v.proj,views:+v.views||0,clicks:+v.clicks||0,orders:+v.orders||0,emp:S.me});save();render();toast('Đã lưu video')},
-  fCfg:f=>{const v=Object.fromEntries(new FormData(f)),lat=+v.lat,lng=+v.lng;if(!(lat>=-90&&lat<=90&&lng>=-180&&lng<=180))return toast('Tọa độ không hợp lệ');S.cfg={lat,lng,radius:Math.max(20,+v.radius||100),applyT:Math.max(1,+v.applyT||10),videoT:Math.max(1,+v.videoT||3)};save();render();toast('Đã lưu cài đặt')}
+  fLogin:async f=>{const v=Object.fromEntries(new FormData(f));if(await run(sb.auth.signInWithPassword({email:v.email.trim(),password:v.password}))){S.view=null;await refresh()}},
+  fActivate:async f=>{const v=Object.fromEntries(new FormData(f));if(v.password!==v.password2)return toast('Hai lần nhập mật khẩu không khớp');if(v.password.length<8)return toast('Mật khẩu cần ít nhất 8 ký tự');
+    const r=await run(sb.auth.signUp({email:v.email.trim(),password:v.password,options:{data:{code:v.code.trim().toUpperCase()},emailRedirectTo:APP_URL}}));
+    if(!r)return;if(r.session){toast('Kích hoạt thành công!');S.view=null;await refresh()}else{S.authTab='login';render();toast('Đã kích hoạt. Mở email, bấm link xác nhận của Supabase, rồi đăng nhập bằng mật khẩu vừa đặt.',1)}},
+  fLeave:async f=>{const v=Object.fromEntries(new FormData(f));if(await run(sb.rpc('submit_leave',{p_type:v.type,p_from:v.from,p_to:v.to,p_part:v.part||'full',p_reason:v.reason}),'Đã gửi đơn xin nghỉ, chờ quản lý duyệt'))refresh()},
+  fForgot:async f=>{const v=Object.fromEntries(new FormData(f));if(await run(sb.rpc('submit_forgot',{p_date:v.date,p_what:v.what,p_in:v.what!=='out'?v.tin||null:null,p_out:v.what!=='in'?v.tout||null:null,p_reason:v.reason}),'Đã gửi đơn quên chấm công'))refresh()},
+  fTask:async f=>{const v=Object.fromEntries(new FormData(f));const dl=new Date(v.dl);if(!v.title.trim()||isNaN(dl))return toast('Hãy nhập tên việc và hạn chót');
+    if(await run(sb.from('tasks').insert({title:v.title.trim(),type:v.type,emp_id:v.emp,deadline:dl.toISOString(),target:Math.max(1,+v.target||1),prio:v.prio,created_by:ME()}),'Đã giao việc cho '+empName(v.emp)))refresh()},
+  fProj:async f=>{const v=Object.fromEntries(new FormData(f));if(!v.name.trim())return toast('Hãy nhập tên dự án');
+    if(await run(sb.from('projects').insert({emp_id:ME(),name:v.name.trim(),plat:v.plat,niche:v.niche,comm:+v.comm||0,applied:v.applied||todayS()}),'Đã thêm dự án, trạng thái: chờ duyệt'))refresh()},
+  fVid:async f=>{const v=Object.fromEntries(new FormData(f));
+    if(await run(sb.from('videos').insert({emp_id:ME(),vdate:v.date||todayS(),ch:v.ch,link:v.link.trim(),proj:v.proj||'',views:+v.views||0,clicks:+v.clicks||0,orders:+v.orders||0}),'Đã lưu video'))refresh()},
+  fEmp:async f=>{const v=Object.fromEntries(new FormData(f));const row={full_name:v.full_name.trim(),email:v.email.trim().toLowerCase(),phone:v.phone.trim(),role:v.role,team:v.team.trim()};
+    const ins=await run(sb.from('employees').insert(row).select('id').single());if(!ins)return;
+    const code=await run(sb.rpc('admin_new_code',{p_emp:ins.id}));if(code)S.invite={name:row.full_name,email:row.email,code};toast('Đã thêm '+row.full_name,1);await refresh()},
+  fCfg:async f=>{const v=Object.fromEntries(new FormData(f)),lat=+v.lat,lng=+v.lng;if(!(lat>=-90&&lat<=90&&lng>=-180&&lng<=180))return toast('Tọa độ không hợp lệ');
+    if(await run(sb.from('settings').update({lat,lng,radius:Math.max(20,+v.radius||100),apply_target:Math.max(1,+v.applyT||10),video_target:Math.max(1,+v.videoT||3)}).eq('id',1),'Đã lưu cài đặt'))refresh()}
 };
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const A=acts[b.dataset.act];if(A){e.preventDefault();A(b.dataset,b)}});
-document.addEventListener('submit',e=>{e.preventDefault();const h=subs[e.target.id];if(h)h(e.target)});
-document.addEventListener('change',e=>{const t=e.target;
-  if(t.id==='role'){S.role=t.value;save();render()}
-  else if(t.id==='me'){S.me=t.value;save();render()}
-  else if(t.id==='testTime'){S.testTime=t.value;save();render()}
-  else if(t.dataset.ps){const p=S.projects.find(x=>x.id===t.dataset.ps);if(p){p.status=t.value;p.approvedAt=t.value==='approved'?ymd(new Date()):'';save();render()}}
-  else if(t.dataset.plink){const p=S.projects.find(x=>x.id===t.dataset.plink);if(p){p.link=t.value.trim();save();toast('Đã lưu link affiliate')}}
-  else if(t.dataset.f){S.pf[t.dataset.f]=t.value;save();render()}
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,h=subs[f.id];if(!h)return;const btn=f.querySelector('button:not([type=button])');if(btn)btn.disabled=true;try{await h(f)}finally{if(btn&&document.body.contains(btn))btn.disabled=false}});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.id==='viewSel'){S.view=t.value;render()}
+  else if(t.dataset.ps){const p=S.projects.find(x=>x.id===t.dataset.ps);if(p&&await run(sb.from('projects').update({status:t.value,approved_at:t.value==='approved'?todayS():null}).eq('id',p.id)))refresh();else render()}
+  else if(t.dataset.plink){if(await run(sb.from('projects').update({link:t.value.trim()}).eq('id',t.dataset.plink),'Đã lưu link affiliate')){const p=S.projects.find(x=>x.id===t.dataset.plink);if(p)p.link=t.value.trim()}}
+  else if(t.dataset.f){S.pf[t.dataset.f]=t.value;render()}
   else if(t.closest('#fForgot')&&t.name==='date')forgotPrev(true);
 });
 document.addEventListener('input',e=>{if(e.target.closest('#fLeave'))leavePrev();else if(e.target.closest('#fForgot'))forgotPrev()});
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
-setInterval(()=>{const c=$('#clock');if(c&&!S.testTime){const d=new Date();c.textContent=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())}},1000);
-render();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.self)refresh()});
+setInterval(()=>{const c=$('#clock');if(c)c.textContent=fTime.format(new Date())},1000);
+(async()=>{if(sb){try{await loadAll()}catch(e){toast(errMsg(e),1)}sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){S.self=null;render()}})}S.ready=true;render()})();
 }
 </script>
 </body></html>
