@@ -228,7 +228,7 @@ begin
     update employees set auth_id = null, device_id = null where id = p_emp;
     delete from auth.users where id = v_auth;
   end if;
-  v_code := upper(substr(encode(gen_random_bytes(6),'hex'),1,8));
+  v_code := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
   insert into activations(emp_id, code) values (p_emp, v_code)
     on conflict (emp_id) do update set code = excluded.code, created_at = now();
   return v_code;
