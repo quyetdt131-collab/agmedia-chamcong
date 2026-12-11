@@ -499,7 +499,8 @@ V['tong-quan']=()=>{
   const mx=Math.max(at,1,...ser.map(x=>x[0]))*1.15;
   const due=Tk.filter(t=>t.col!=='done').sort((a,b)=>a.dl-b.dl).slice(0,5);
   const me=evalMonth(ME(),mkey(T)).st,pend=S.reqs.filter(r=>r.status==='pending'&&r.emp!==ME()).length;
-  return `<section class="band"><h2>Hôm nay, ${DOW[today0().getDay()].toLowerCase()} ${fd(T)} · ${isMgr()?'nhóm của bạn':esc(S.self.full_name)}</h2><div class="kpis">
+  const admCard=isAdmin()?`<section class="band" style="padding-bottom:0"><div class="card mhead" style="margin:0"><div><h2 style="margin:0 0 4px">Quản lý nhân sự</h2><p class="mut" style="margin:0">${S.emps.length} người trong hệ thống · ${S.emps.filter(e=>!e.auth_id).length} chưa kích hoạt. Bạn là Admin: tạo tài khoản, cấp mã kích hoạt, phân vai trò và team.</p></div><a class="btn pri" href="#nhan-su" style="display:inline-flex;align-items:center;text-decoration:none">+ Thêm nhân viên</a></div></section>`:'';
+  return `${admCard}<section class="band"><h2>Hôm nay, ${DOW[today0().getDay()].toLowerCase()} ${fd(T)} · ${isMgr()?'nhóm của bạn':esc(S.self.full_name)}</h2><div class="kpis">
     ${kpi('Dự án đã apply',`${apT}/${at}`,apT>=at?'Đạt chỉ tiêu':`Còn ${at-apT} dự án`)}${kpi('Dự án được duyệt',apr,'trong hôm nay')}${kpi('Video đã đăng',`${vT}/${vt}`,vT>=vt?'Đạt chỉ tiêu':`Còn ${vt-vT} video`)}${kpi('Việc quá hạn',od,od?'Cần xử lý ngay':'Không có',od)}${isMgr()?kpi('Đơn chờ duyệt',pend,pend?'<a href="#don-tu">Duyệt ngay</a>':'Không có',pend):kpi('Công tháng này',`${cg(me.cong)}/${me.std}`,`Phép ${cg(me.paid)}/${RULE.paid} · muộn ${me.lateOk}/${RULE.lateN}`)}
   </div></section>
   <section class="band"><div class="two"><div><h2>Apply và duyệt, 7 ngày</h2>
@@ -552,9 +553,9 @@ V['quy-dinh']=()=>{
 };
 
 /* ===== khung ===== */
-const TABS=[['tong-quan','Tổng quan'],['cham-cong','Chấm công'],['don-tu','Đơn từ'],['bang-cong','Bảng công'],['cong-viec','Giao việc'],['du-an','Dự án Affiliate'],['video','Video'],['nhan-su','Nhân sự',1],['quy-dinh','Quy định & cài đặt']];
+const TABS=[['tong-quan','Tổng quan'],['nhan-su','Nhân sự',1],['cham-cong','Chấm công'],['don-tu','Đơn từ'],['bang-cong','Bảng công'],['cong-viec','Giao việc'],['du-an','Dự án Affiliate'],['video','Video'],['quy-dinh','Quy định & cài đặt']];
 const tabs=()=>TABS.filter(t=>!t[2]||isMgr());
-const route=()=>{const h=location.hash.slice(1);return tabs().some(t=>t[0]===h)?h:'cham-cong'};
+const route=()=>{const h=location.hash.slice(1);return tabs().some(t=>t[0]===h)?h:(isAdmin()?'tong-quan':'cham-cong')};
 function render(){
   if(!sb){$('#view').innerHTML='<p class="loading">Không tải được thư viện kết nối máy chủ. Kiểm tra mạng rồi tải lại trang.</p>';return}
   if(!S.ready){$('#view').innerHTML='<p class="loading">Đang tải…</p>';return}
