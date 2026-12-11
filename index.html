@@ -3,6 +3,13 @@
 <title>Chấm công AG MEDIA</title>
 <meta name="claude:search" content="Ứng dụng web chấm công bằng GPS có đăng nhập và phân quyền nhân viên, quản lý, admin. Nhân viên check-in, check-out trong bán kính văn phòng, gửi đơn xin nghỉ và đơn quên chấm công; quản lý duyệt đơn, giao việc có deadline, theo dõi dự án affiliate và video; admin tạo tài khoản bằng mã kích hoạt. Giao diện trắng và xanh dương, giống phần mềm HR timesheet.">
 <meta name="theme-color" content="#1d2bd8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AG Chấm công">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -171,6 +178,10 @@ td input,td select{font:15px Inter,sans-serif;padding:6px 8px;border:1px solid v
 .due li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
 .rules{margin:0;padding-left:20px;display:grid;gap:8px;max-width:70ch}
 .loading{padding:60px 16px;text-align:center;color:var(--mut)}
+.install{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:start;margin-bottom:16px;border-color:var(--acc);background:var(--accs)}
+.install img{border-radius:13px;display:block}
+.install p{margin:4px 0 0;font-size:14px}
+.install .link{padding:6px 0;margin-top:4px}
 </style>
 <main id="view"><p class="loading">Đang tải…</p></main>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -318,10 +329,20 @@ function radar(){
   return s;
 }
 
+/* ===== cài app ra màn hình chính ===== */
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const ANDROID=/Android/i.test(navigator.userAgent);
+const STANDALONE=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+function installHint(){
+  if(STANDALONE||!(IOS||ANDROID)||store.get('agm-hide-install')==='1')return '';
+  const how=IOS?'bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên ở thanh dưới Safari) → <b>Thêm vào MH chính</b> → <b>Thêm</b>':'bấm <b>⋮</b> ở góc trên Chrome → <b>Thêm vào màn hình chính</b> (hoặc <b>Cài đặt ứng dụng</b>)';
+  return `<div class="card install"><img src="icons/icon-180.png" alt="" width="56" height="56"><div><b>Cài app “AG Chấm công” lên điện thoại</b><p>Trên trình duyệt này, ${how}. Sau đó luôn mở bằng icon ngoài màn hình chính để đăng nhập và chấm công.</p>${IOS?'<p class="mut sm">iPhone: cần mở link bằng Safari mới cài được. App ngoài màn hình chính đăng nhập riêng với Safari, nên hãy cài app trước rồi mới kích hoạt, đăng nhập và chấm công trong app.</p>':''}<button type="button" class="link" data-act="hideInstall">Đã cài, ẩn hướng dẫn này</button></div></div>`;
+}
+
 /* ===== màn hình đăng nhập ===== */
 function authView(){
   const a=S.authTab;
-  return `<section class="band"><div class="auth">
+  return `<section class="band"><div class="auth">${installHint()}
   <div class="tabs2" role="tablist"><button type="button" class="${a==='login'?'on':''}" data-act="authTab" data-t="login">Đăng nhập</button><button type="button" class="${a==='activate'?'on':''}" data-act="authTab" data-t="activate">Kích hoạt tài khoản</button></div>
   ${S.blocked?'<p class="note">Tài khoản này đã bị khoá hoặc chưa được liên kết với hồ sơ nhân viên. Hãy liên hệ Admin.</p>':''}
   ${a==='login'?`<form class="card form" id="fLogin"><h2>Đăng nhập</h2>
@@ -344,8 +365,8 @@ V['cham-cong']=()=>{
   const ds=todayS(),d=parseYmd(ds),sh=shift(d),rec=(S.att[ME()]||{})[ds]||{},{days,st}=evalMonth(ME(),mkey(ds)),td=days.find(x=>x.ds===ds);
   const dist=G.pos?distM(G.pos):null,inside=dist!=null&&dist<=S.cfg.radius;
   const recent=days.filter(x=>x.ds<=ds&&x.info.cls!=='off').slice(-7).reverse(),errs=st.lateBad+st.early+st.missing+st.absent;
-  const dev=S.self.device_id;
-  return `<section class="band punch">
+  const dev=S.self.device_id,hint=installHint();
+  return `${hint?`<section class="band" style="padding-bottom:0">${hint}</section>`:''}<section class="band punch">
   <div class="card">
     <p class="mut" style="margin:0">${DOW[d.getDay()]}, ${fd(ds)}/${d.getFullYear()} · ${esc(S.self.full_name)}</p>
     <div id="clock" class="clock">${fTime.format(new Date())}</div>
@@ -517,7 +538,7 @@ V['nhan-su']=()=>{
     const acc=e.auth_id?'<span class="chip ok">Đã kích hoạt</span>':codes[e.id]?`<span class="chip warn">Chờ kích hoạt</span><br><span class="mut sm">Mã: <b>${esc(codes[e.id])}</b></span>`:'<span class="chip">Chưa có mã</span>';
     if(ad&&S.editEmp===e.id)return `<tr><td><input data-ef="full_name" value="${esc(e.full_name)}" aria-label="Họ tên"><input data-ef="phone" value="${esc(e.phone)}" placeholder="SĐT" aria-label="SĐT" style="margin-top:4px"></td><td class="mut sm">${esc(e.email)}</td><td><select data-ef="role" aria-label="Vai trò" ${e.id===ME()?'disabled':''}>${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${e.role===k?' selected':''}>${v}</option>`).join('')}</select></td><td><input data-ef="team" value="${esc(e.team)}" list="teamList" aria-label="Team"></td><td>${acc}</td><td></td><td class="acts"><button type="button" class="btn sm pri" data-act="empSave" data-id="${e.id}">Lưu</button><button type="button" class="btn sm" data-act="empEdit" data-id="">Huỷ</button></td></tr>`;
     const k=S.confirm;
-    return `<tr${e.active?'':' style="opacity:.55"'}><td><b>${esc(e.full_name)}</b>${e.phone?`<br><span class="mut sm">${esc(e.phone)}</span>`:''}</td><td class="mut sm">${esc(e.email)}</td><td>${ROLE[e.role]}</td><td>${esc(e.team)||'<span class="mut">—</span>'}</td><td>${acc}</td><td>${e.device_id?'Đã gắn':'<span class="mut">Chưa</span>'}${e.active?'':'<br><span class="chip bad">Đã khoá</span>'}</td><td class="acts">${ad?`<button type="button" class="btn sm" data-act="empEdit" data-id="${e.id}">Sửa</button>${e.id!==ME()?`<button type="button" class="btn sm" data-act="code" data-id="${e.id}">${k==='c'+e.id?'Bấm lần nữa để xác nhận':e.auth_id?'Cấp lại mã':codes[e.id]?'Tạo mã mới':'Tạo mã kích hoạt'}</button>${e.device_id?`<button type="button" class="btn sm" data-act="dev" data-id="${e.id}">${k==='d'+e.id?'Bấm lần nữa':'Đặt lại thiết bị'}</button>`:''}<button type="button" class="btn sm ${e.active?'danger':''}" data-act="lock" data-id="${e.id}">${k==='l'+e.id?'Bấm lần nữa':e.active?'Khoá':'Mở khoá'}</button>`:''}`:''}</td></tr>`}).join('');
+    return `<tr${e.active?'':' style="opacity:.55"'}><td><b>${esc(e.full_name)}</b>${e.phone?`<br><span class="mut sm">${esc(e.phone)}</span>`:''}</td><td class="mut sm">${esc(e.email)}</td><td>${ROLE[e.role]}</td><td>${esc(e.team)||'<span class="mut">—</span>'}</td><td>${acc}</td><td>${e.device_id?'Đã gắn':'<span class="mut">Chưa</span>'}${e.active?'':'<br><span class="chip bad">Đã khoá</span>'}</td><td class="acts">${ad?`<button type="button" class="btn sm" data-act="empEdit" data-id="${e.id}">Sửa</button>${e.device_id&&e.id===ME()?`<button type="button" class="btn sm" data-act="dev" data-id="${e.id}">${k==='d'+e.id?'Bấm lần nữa':'Đặt lại thiết bị'}</button>`:''}${e.id!==ME()?`<button type="button" class="btn sm" data-act="code" data-id="${e.id}">${k==='c'+e.id?'Bấm lần nữa để xác nhận':e.auth_id?'Cấp lại mã':codes[e.id]?'Tạo mã mới':'Tạo mã kích hoạt'}</button>${e.device_id?`<button type="button" class="btn sm" data-act="dev" data-id="${e.id}">${k==='d'+e.id?'Bấm lần nữa':'Đặt lại thiết bị'}</button>`:''}<button type="button" class="btn sm ${e.active?'danger':''}" data-act="lock" data-id="${e.id}">${k==='l'+e.id?'Bấm lần nữa':e.active?'Khoá':'Mở khoá'}</button>`:''}`:''}</td></tr>`}).join('');
   return `${ad?`<section class="band"><div class="two">
   <form class="card form" id="fEmp"><h2>Thêm nhân viên</h2>
     <label>Họ tên<input name="full_name" required></label>
@@ -536,11 +557,11 @@ Link: ${APP_URL}
 Email: ${i.email}
 Mã kích hoạt: ${i.code} (dùng 1 lần)
 
-1. Mở link bằng ĐIỆN THOẠI bạn sẽ dùng để chấm công (Safari trên iPhone, Chrome trên Android).
-2. Chọn “Kích hoạt tài khoản” → nhập email, mã kích hoạt và tự đặt mật khẩu (ít nhất 8 ký tự).
-3. Nếu có email xác nhận từ Supabase, bấm link trong email rồi quay lại đăng nhập.
-4. Chấm công: đến văn phòng → tab Chấm công → bấm “Lấy vị trí GPS” → Cho phép → Check-in. Cuối ngày bấm Check-out.
-5. Nên thêm trang ra màn hình chính: Safari → Chia sẻ → Thêm vào MH chính; Chrome → ⋮ → Thêm vào màn hình chính.
+1. Mở link bằng ĐIỆN THOẠI bạn sẽ dùng để chấm công (iPhone: mở bằng Safari; Android: Chrome).
+2. Cài app TRƯỚC: iPhone → nút Chia sẻ → Thêm vào MH chính → Thêm. Android → ⋮ → Thêm vào màn hình chính.
+3. Mở app “AG Chấm công” ngoài màn hình chính → chọn “Kích hoạt tài khoản” → nhập email, mã kích hoạt và tự đặt mật khẩu (ít nhất 8 ký tự).
+4. Nếu có email xác nhận từ Supabase, bấm link trong email rồi quay lại app đăng nhập.
+5. Chấm công: đến văn phòng → mở app → tab Chấm công → “Lấy vị trí GPS” → Cho phép → Check-in. Cuối ngày bấm Check-out.
 
 Lưu ý: lần check-in đầu tiên sẽ gắn điện thoại này vào tài khoản, máy khác không chấm được. Đổi máy hoặc quên mật khẩu thì báo Admin.
 Giờ làm: 09:00 – 17:30 (T2–T6), 09:00 – 16:00 (T7).`;
@@ -593,6 +614,7 @@ function locate(){
 function confirmTwice(key){if(S.confirm===key){S.confirm=null;return true}S.confirm=key;render();clearTimeout(confirmTwice.h);confirmTwice.h=setTimeout(()=>{if(S.confirm===key){S.confirm=null;render()}},4000);return false}
 const acts={
   authTab:d=>{S.authTab=d.t;render()},
+  hideInstall:()=>{store.set('agm-hide-install','1');render()},
   logout:async()=>{await sb.auth.signOut();S.self=null;S.view=null;G={pos:null,msg:''};location.hash='';render()},
   reload:()=>refresh(),
   locate,
