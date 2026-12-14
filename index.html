@@ -3,7 +3,7 @@
 <title>Chấm công AG MEDIA</title>
 <meta name="claude:search" content="Ứng dụng web chấm công bằng GPS có đăng nhập và phân quyền nhân viên, quản lý, admin. Nhân viên check-in, check-out trong bán kính văn phòng, gửi đơn xin nghỉ và đơn quên chấm công; quản lý duyệt đơn, giao việc có deadline, theo dõi dự án affiliate và video; admin tạo tài khoản bằng mã kích hoạt. Giao diện trắng và xanh dương, giống phần mềm HR timesheet.">
 <meta name="theme-color" content="#1d2bd8">
-<meta name="app-build" content="2026121405">
+<meta name="app-build" content="2026121406">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -145,10 +145,12 @@ td input,td select{font:15px Inter,sans-serif;padding:6px 8px;border:1px solid v
 .cell.leave,.cell.unpaid{background:var(--lvs);border-color:transparent}.cell.now{background:var(--accs);border-color:transparent}
 .cell.off{opacity:.55}.cell.sun{opacity:1;background:var(--bads);border:1px solid var(--bad)}.cell.sun b,.cell.sun .lb{color:var(--bad);font-weight:700}
 .cell.hol{background:var(--hols);border:1px solid var(--hol)}.cell.hol b,.cell.hol .lb{color:var(--hol);font-weight:700}
+.cell.late{background:var(--warns);border:1px solid var(--warn)}.cell.late b{color:var(--warn)}.cell .lt{font-size:12px;font-weight:700;line-height:1.25;color:var(--warn)}.cell .lt.v{color:var(--bad)}
+.late-l{margin-top:14px}.late-l h3{margin:0 0 6px;font-size:16px}
 .emc{margin-bottom:16px}.emc>span{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}.emc-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.emp-c{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.emp-c span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.emp-c b{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}.emp-c b small{font-size:12px;color:var(--mut);font-weight:500}.emp-c.on{border-color:var(--acc);background:var(--accs)}.emp-c.on span{color:var(--acc);font-weight:700}
 .holm{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-@media(max-width:600px){.cell{min-height:52px}.cell .lb,.cell .tm{display:none}}
+@media(max-width:600px){.cell{min-height:52px}.cell .lb,.cell .tm,.cell .lt i{display:none}.cell .lt{font-size:11px}}
 /* giao việc */
 .kanban{display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
 .col{background:var(--card);border-radius:12px;padding:12px;display:grid;gap:10px;align-content:start;scroll-snap-align:start}
@@ -315,8 +317,8 @@ function evalMonth(emp,mk){
       else if(ds>T)info={cls:'future',label:'',cong:0};
       else if(!has){if(ds===T)info={cls:'future',label:'Chưa chấm công',cong:0};else{info={cls:'bad',label:'Vắng không phép',cong:0};st.absent++}}
       else{
-        const notes=[];let cls='ok',cong=1;
-        if(a.in){const late=toMin(a.in)-sh.in;if(late>0){if(late<=RULE.lateMax&&lateOk<RULE.lateN){lateOk++;st.lateOk++;notes.push(`Muộn ${late}′ (${lateOk}/${RULE.lateN})`);cls='warn'}else{st.lateBad++;notes.push(`Muộn ${late}′ · vi phạm`);cls='bad'}}}
+        const notes=[];let cls='ok',cong=1,late=null;
+        if(a.in){const lm=toMin(a.in)-sh.in;if(lm>0){if(lm<=RULE.lateMax&&lateOk<RULE.lateN){lateOk++;st.lateOk++;notes.push(`Muộn ${lm}′ (${lateOk}/${RULE.lateN})`);cls='warn';late={m:lm,ok:true}}else{st.lateBad++;notes.push(`Muộn ${lm}′ · vượt hạn mức`);cls='bad';late={m:lm,ok:false}}}}
         if(a.out){const e=sh.out-toMin(a.out);if(e>0){
           const ex=earlyOn(emp,ds),wm=a.in?workedMin(a.in,a.out):0;cong=Math.min(1,Math.round(wm/480*100)/100);
           const calc=`${hrs(wm)} ÷ 8 = ${cg(cong)} công`;
@@ -329,7 +331,7 @@ function evalMonth(emp,mk){
         }
         if(a.fixed)notes.push('đã bổ sung qua đơn');
         if(a.adm)notes.push('Admin bù công');
-        info={cls,label:notes.join(' · ')||'Đúng giờ',cong,a};
+        info={cls,label:notes.join(' · ')||'Đúng giờ',cong,a,late};
       }
     }
     st.cong+=info.cong;days.push({ds,d:new Date(d),info});
@@ -480,10 +482,12 @@ V['bang-cong']=()=>{
   return `<section class="band"><div class="mhead"><button type="button" class="btn" data-act="mon" data-n="-1" aria-label="Tháng trước">‹</button><h2>Bảng công ${m}/${y} · ${esc(empName(vw))}</h2><button type="button" class="btn" data-act="mon" data-n="1" aria-label="Tháng sau">›</button></div>
   ${isAdmin()?`<div class="emc"><span>Số ngày công tháng ${m}/${y} (công thực tế / công chuẩn). Bấm vào tên để xem lịch của người đó.</span><div class="emc-l">${activeEmps().map(e=>{const s=evalMonth(e.id,mk).st;return `<button type="button" class="emp-c${e.id===vw?' on':''}" data-act="viewEmp" data-id="${e.id}" aria-pressed="${e.id===vw}"><span>${esc(e.full_name)}</span><b>${cg(s.cong)}<small>/${s.std}</small></b></button>`}).join('')}</div></div>`:''}
   <div class="sum">${sum.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
+  ${(()=>{const L=days.filter(x=>x.info.late),v=L.filter(x=>!x.info.late.ok).length;return L.length?`<p class="note" style="margin:0 0 12px">⚠ Tháng ${m}/${y} đi muộn <b>${L.length} ngày</b>${v?`, trong đó <b class="badc">${v} ngày vượt hạn mức</b>`:''}. Các ngày đi muộn tô màu vàng trên lịch.</p>`:''})()}
   <div class="cal-h">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<span>${x}</span>`).join('')}</div>
-  <div class="cal">${'<div class="cell blank"></div>'.repeat(lead)}${days.map(x=>{const a=x.info.a||{};return `<div class="cell ${x.info.cls}${x.info.sun?' sun':''}" title="${esc(x.info.label)}"><b>${x.d.getDate()}</b>${a.in||a.out?`<span class="tm">${a.in||'--:--'} – ${a.out||'--:--'}</span>`:''}<span class="lb">${esc(x.info.label)}</span></div>`}).join('')}</div>
+  <div class="cal">${'<div class="cell blank"></div>'.repeat(lead)}${days.map(x=>{const a=x.info.a||{};return `<div class="cell ${x.info.cls}${x.info.sun?' sun':''}${x.info.late?' late':''}" title="${esc(x.info.label)}"><b>${x.d.getDate()}</b>${x.info.late?`<span class="lt${x.info.late.ok?'':' v'}">⚠ ${x.info.late.m}′<i> muộn${x.info.late.ok?'':' · vượt hạn mức'}</i></span>`:''}${a.in||a.out?`<span class="tm">${a.in||'--:--'} – ${a.out||'--:--'}</span>`:''}<span class="lb">${esc(x.info.label)}</span></div>`}).join('')}</div>
+  ${(()=>{const L=days.filter(x=>x.info.late);return L.length?`<div class="late-l"><h3>Ngày đi muộn</h3><table class="stack"><thead><tr><th>Ngày</th><th>Giờ vào</th><th class="r">Số phút muộn</th><th>Đánh giá</th></tr></thead><tbody>${L.map(x=>`<tr><td class="nw">${DOW[x.d.getDay()]} ${fd(x.ds)}</td><td>${x.info.a.in}</td><td class="r">${x.info.late.m} phút</td><td><span class="chip ${x.info.late.ok?'warn':'bad'}">${x.info.late.ok?'Trong hạn mức':'Vượt hạn mức'}</span></td></tr>`).join('')}</tbody></table></div>`:''})()}
   ${(()=>{const hs=Object.entries(S.hol).filter(([d])=>d.startsWith(mk)).sort();if(hs.length)return `<div class="holm"><b>Ngày lễ trong tháng:</b>${hs.map(([d,n])=>`<span class="chip hol">${fd(d)} · ${esc(n)}</span>`).join("")}</div>`;const nx=Object.entries(S.hol).filter(([d])=>d>mk+"-31").sort()[0];return nx?`<div class="holm"><span class="mut">Tháng này không có ngày lễ. Ngày lễ tiếp theo:</span><span class="chip hol">${fd(nx[0])}/${nx[0].slice(0,4)} · ${esc(nx[1])}</span><button type="button" class="link" data-act="gotoMonth" data-m="${nx[0].slice(0,7)}">Xem tháng ${+nx[0].slice(5,7)}/${nx[0].slice(0,4)} →</button></div>`:""})()}
-  <p class="legend"><span class="chip ok">Đúng giờ</span><span class="chip warn">Muộn trong hạn mức</span><span class="chip bad">Vi phạm, thiếu công</span><span class="chip leave">Nghỉ phép</span><span class="chip now">Đang làm</span><span class="chip hol">Nghỉ lễ, Tết (1 công)</span><span class="chip off">Chủ nhật nghỉ</span></p></section>
+  <p class="legend"><span class="chip ok">Đúng giờ</span><span class="chip warn">Đi muộn (⚠ số phút)</span><span class="chip bad">Vi phạm, thiếu công</span><span class="chip leave">Nghỉ phép</span><span class="chip now">Đang làm</span><span class="chip hol">Nghỉ lễ, Tết (1 công)</span><span class="chip off">Chủ nhật nghỉ</span></p></section>
   ${isAdmin()?`<section class="band"><h2>Tổng hợp tháng ${m}/${y}</h2><div class="scroll"><table><thead><tr><th>Nhân viên</th><th>Team</th><th class="r">Công</th><th class="r">Phép</th><th class="r">Muộn hạn mức</th><th class="r">Muộn vi phạm</th><th class="r">Về sớm</th><th class="r">Đơn quên chấm</th><th class="r">Thiếu / vắng</th></tr></thead><tbody>${activeEmps().map(e=>{const s=evalMonth(e.id,mk).st;return `<tr><td>${esc(e.full_name)}</td><td>${esc(e.team)}</td><td class="r">${cg(s.cong)}/${s.std}</td><td class="r">${cg(s.paid)}/${RULE.paid}</td><td class="r">${s.lateOk}/${RULE.lateN}</td><td class="r ${s.lateBad?'badc':''}">${s.lateBad}</td><td class="r ${s.early?'badc':''}">${s.early}</td><td class="r">${s.forgot}/${RULE.forgot}</td><td class="r ${s.missing+s.absent?'badc':''}">${s.missing} / ${s.absent}</td></tr>`}).join('')}</tbody></table></div></section>`:''}`;
 };
 
