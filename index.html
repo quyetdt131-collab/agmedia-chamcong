@@ -3,7 +3,7 @@
 <title>Chấm công AG MEDIA</title>
 <meta name="claude:search" content="Ứng dụng web chấm công bằng GPS có đăng nhập và phân quyền nhân viên, quản lý, admin. Nhân viên check-in, check-out trong bán kính văn phòng, gửi đơn xin nghỉ và đơn quên chấm công; quản lý duyệt đơn, giao việc có deadline, theo dõi dự án affiliate và video; admin tạo tài khoản bằng mã kích hoạt. Giao diện trắng và xanh dương, giống phần mềm HR timesheet.">
 <meta name="theme-color" content="#1d2bd8">
-<meta name="app-build" content="2026121102">
+<meta name="app-build" content="2026121401">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -143,7 +143,7 @@ td input,td select{font:15px Inter,sans-serif;padding:6px 8px;border:1px solid v
 .cell.ok{background:var(--bg);border-left:4px solid var(--ok)}.cell.warn{background:var(--warns);border-color:transparent}
 .cell.bad{background:var(--bads);border-color:transparent}.cell.bad .lb{color:var(--bad)}
 .cell.leave,.cell.unpaid{background:var(--lvs);border-color:transparent}.cell.now{background:var(--accs);border-color:transparent}
-.cell.off{background:var(--bads);border:1px solid var(--bad)}.cell.off b,.cell.off .lb{color:var(--bad);font-weight:700}
+.cell.off{opacity:.55}.cell.sun{opacity:1;background:var(--bads);border:1px solid var(--bad)}.cell.sun b,.cell.sun .lb{color:var(--bad);font-weight:700}
 .cell.hol{background:var(--hols);border:1px solid var(--hol)}.cell.hol b,.cell.hol .lb{color:var(--hol);font-weight:700}
 .holm{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
@@ -303,7 +303,7 @@ function evalMonth(emp,mk){
   const em=S.emps.find(e=>e.id===emp),start=em&&em.created_at?fDate.format(new Date(em.created_at)):'';
   for(let d=new Date(y,m-1,1);d.getMonth()===m-1;d=addDays(d,1)){
     const ds=ymd(d),sh=shift(d);let info;
-    if(!sh)info=S.hol[ds]?{cls:'hol',label:S.hol[ds]+' · Chủ nhật',cong:0}:{cls:'off',label:'Chủ nhật',cong:0};
+    if(!sh)info=S.hol[ds]?{cls:'hol',label:S.hol[ds]+' · Chủ nhật',cong:0}:{cls:'off',sun:1,label:'Chủ nhật',cong:0};
     else if(start&&ds<start)info={cls:'off',label:'Chưa vào làm',cong:0};
     else if(S.hol[ds]){st.std++;const a=attOf(emp,ds);info={cls:'hol',label:S.hol[ds]+(a.in||a.out?' · có đi làm':''),cong:1,a:(a.in||a.out)?a:undefined}}
     else{
@@ -477,7 +477,7 @@ V['bang-cong']=()=>{
   return `<section class="band"><div class="mhead"><button type="button" class="btn" data-act="mon" data-n="-1" aria-label="Tháng trước">‹</button><h2>Bảng công ${m}/${y} · ${esc(empName(S.view))}</h2><button type="button" class="btn" data-act="mon" data-n="1" aria-label="Tháng sau">›</button></div>
   <div class="sum">${sum.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
   <div class="cal-h">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<span>${x}</span>`).join('')}</div>
-  <div class="cal">${'<div class="cell blank"></div>'.repeat(lead)}${days.map(x=>{const a=x.info.a||{};return `<div class="cell ${x.info.cls}" title="${esc(x.info.label)}"><b>${x.d.getDate()}</b>${a.in||a.out?`<span class="tm">${a.in||'--:--'} – ${a.out||'--:--'}</span>`:''}<span class="lb">${esc(x.info.label)}</span></div>`}).join('')}</div>
+  <div class="cal">${'<div class="cell blank"></div>'.repeat(lead)}${days.map(x=>{const a=x.info.a||{};return `<div class="cell ${x.info.cls}${x.info.sun?' sun':''}" title="${esc(x.info.label)}"><b>${x.d.getDate()}</b>${a.in||a.out?`<span class="tm">${a.in||'--:--'} – ${a.out||'--:--'}</span>`:''}<span class="lb">${esc(x.info.label)}</span></div>`}).join('')}</div>
   ${(()=>{const hs=Object.entries(S.hol).filter(([d])=>d.startsWith(mk)).sort();if(hs.length)return `<div class="holm"><b>Ngày lễ trong tháng:</b>${hs.map(([d,n])=>`<span class="chip hol">${fd(d)} · ${esc(n)}</span>`).join("")}</div>`;const nx=Object.entries(S.hol).filter(([d])=>d>mk+"-31").sort()[0];return nx?`<div class="holm"><span class="mut">Tháng này không có ngày lễ. Ngày lễ tiếp theo:</span><span class="chip hol">${fd(nx[0])}/${nx[0].slice(0,4)} · ${esc(nx[1])}</span><button type="button" class="link" data-act="gotoMonth" data-m="${nx[0].slice(0,7)}">Xem tháng ${+nx[0].slice(5,7)}/${nx[0].slice(0,4)} →</button></div>`:""})()}
   <p class="legend"><span class="chip ok">Đúng giờ</span><span class="chip warn">Muộn trong hạn mức</span><span class="chip bad">Vi phạm, thiếu công</span><span class="chip leave">Nghỉ phép</span><span class="chip now">Đang làm</span><span class="chip hol">Nghỉ lễ, Tết (1 công)</span><span class="chip off">Chủ nhật nghỉ</span></p></section>
   ${isMgr()?`<section class="band"><h2>Tổng hợp tháng ${m}/${y}</h2><div class="scroll"><table><thead><tr><th>Nhân viên</th><th>Team</th><th class="r">Công</th><th class="r">Phép</th><th class="r">Muộn hạn mức</th><th class="r">Muộn vi phạm</th><th class="r">Về sớm</th><th class="r">Đơn quên chấm</th><th class="r">Thiếu / vắng</th></tr></thead><tbody>${activeEmps().map(e=>{const s=evalMonth(e.id,mk).st;return `<tr><td>${esc(e.full_name)}</td><td>${esc(e.team)}</td><td class="r">${cg(s.cong)}/${s.std}</td><td class="r">${cg(s.paid)}/${RULE.paid}</td><td class="r">${s.lateOk}/${RULE.lateN}</td><td class="r ${s.lateBad?'badc':''}">${s.lateBad}</td><td class="r ${s.early?'badc':''}">${s.early}</td><td class="r">${s.forgot}/${RULE.forgot}</td><td class="r ${s.missing+s.absent?'badc':''}">${s.missing} / ${s.absent}</td></tr>`}).join('')}</tbody></table></div></section>`:''}`;
