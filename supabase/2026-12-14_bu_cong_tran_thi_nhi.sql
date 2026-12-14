@@ -10,9 +10,12 @@
 do $$
 declare v_emp uuid; v_n int;
 begin
-  select count(*) into v_n from public.employees where full_name = 'Trần Thị Nhi';
+  -- So tên sau khi bỏ khoảng trắng thừa và chuẩn hoá dấu tiếng Việt (gõ trên điện thoại có thể lưu dấu khác nhau)
+  select count(*) into v_n from public.employees
+   where lower(normalize(regexp_replace(btrim(full_name), '\s+', ' ', 'g'), NFC)) = lower(normalize('Trần Thị Nhi', NFC));
   if v_n <> 1 then raise exception 'Tìm thấy % nhân viên tên "Trần Thị Nhi", cần đúng 1 người', v_n; end if;
-  select id into v_emp from public.employees where full_name = 'Trần Thị Nhi';
+  select id into v_emp from public.employees
+   where lower(normalize(regexp_replace(btrim(full_name), '\s+', ' ', 'g'), NFC)) = lower(normalize('Trần Thị Nhi', NFC));
 
   update public.employees
      set created_at = timestamptz '2026-12-01 00:00:00+07'
@@ -37,11 +40,13 @@ begin
      and coalesce(device_id, '') not like 'ADMIN-BU-CONG%';
 end $$;
 
--- Xem kết quả: mỗi ngày 1–11/12 của Trần Thị Nhi
-select a.work_date,
-       to_char(a.check_in  at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI') as gio_vao,
-       to_char(a.check_out at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI') as gio_ra,
-       case when a.device_id like 'ADMIN-BU-CONG%' then 'Admin bù công' else 'Chấm công thật' end as nguon
-from public.attendance a join public.employees e on e.id = a.emp_id
-where e.full_name = 'Trần Thị Nhi' and a.work_date between date '2026-12-01' and date '2026-12-11'
-order by a.work_date;
+-- Xem kết quả: mọi nhân viên có chữ "nhi" trong tên, ngày bắt đầu tính công và số ngày 1–11/12 đã có chấm công
+select e.full_name as ten,
+       e.full_name = 'Trần Thị Nhi' as ten_khop_chinh_xac,
+       to_char(e.created_at at time zone 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY') as ngay_bat_dau_tinh_cong,
+       e.active as dang_hoat_dong,
+       (select count(*) from public.attendance a where a.emp_id = e.id and a.work_date between date '2026-12-01' and date '2026-12-11') as so_ngay_1_11_co_cham_cong,
+       (select count(*) from public.attendance a where a.emp_id = e.id and a.device_id like 'ADMIN-BU-CONG%') as so_ngay_admin_bu
+from public.employees e
+where e.full_name ilike '%nhi%'
+order by e.full_name;
