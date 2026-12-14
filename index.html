@@ -3,7 +3,7 @@
 <title>Chấm công AG MEDIA</title>
 <meta name="claude:search" content="Ứng dụng web chấm công bằng GPS có đăng nhập và phân quyền nhân viên, quản lý, admin. Nhân viên check-in, check-out trong bán kính văn phòng, gửi đơn xin nghỉ và đơn quên chấm công; quản lý duyệt đơn, giao việc có deadline, theo dõi dự án affiliate và video; admin tạo tài khoản bằng mã kích hoạt. Giao diện trắng và xanh dương, giống phần mềm HR timesheet.">
 <meta name="theme-color" content="#1d2bd8">
-<meta name="app-build" content="2026121401">
+<meta name="app-build" content="2026121402">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -145,6 +145,7 @@ td input,td select{font:15px Inter,sans-serif;padding:6px 8px;border:1px solid v
 .cell.leave,.cell.unpaid{background:var(--lvs);border-color:transparent}.cell.now{background:var(--accs);border-color:transparent}
 .cell.off{opacity:.55}.cell.sun{opacity:1;background:var(--bads);border:1px solid var(--bad)}.cell.sun b,.cell.sun .lb{color:var(--bad);font-weight:700}
 .cell.hol{background:var(--hols);border:1px solid var(--hol)}.cell.hol b,.cell.hol .lb{color:var(--hol);font-weight:700}
+.emc{margin-bottom:16px}.emc>span{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}.emc-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.emp-c{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.emp-c span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.emp-c b{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}.emp-c b small{font-size:12px;color:var(--mut);font-weight:500}.emp-c.on{border-color:var(--acc);background:var(--accs)}.emp-c.on span{color:var(--acc);font-weight:700}
 .holm{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 @media(max-width:600px){.cell{min-height:52px}.cell .lb,.cell .tm{display:none}}
@@ -475,6 +476,7 @@ V['bang-cong']=()=>{
   const mk=S.month,{days,st}=evalMonth(S.view,mk),[y,m]=mk.split('-').map(Number),lead=(new Date(y,m-1,1).getDay()+6)%7;
   const sum=[['Công chuẩn',st.std],['Công thực tế',cg(st.cong)],['Phép có công',cg(st.paid)+'/'+RULE.paid],['Muộn trong hạn mức',st.lateOk+'/'+RULE.lateN],['Muộn vi phạm',st.lateBad],['Về sớm không đơn',st.early],['Đơn quên chấm',st.forgot+'/'+RULE.forgot],['Thiếu chấm / vắng',st.missing+' / '+st.absent]];
   return `<section class="band"><div class="mhead"><button type="button" class="btn" data-act="mon" data-n="-1" aria-label="Tháng trước">‹</button><h2>Bảng công ${m}/${y} · ${esc(empName(S.view))}</h2><button type="button" class="btn" data-act="mon" data-n="1" aria-label="Tháng sau">›</button></div>
+  ${isMgr()?`<div class="emc"><span>Số ngày công tháng ${m}/${y} (công thực tế / công chuẩn). Bấm vào tên để xem lịch của người đó.</span><div class="emc-l">${activeEmps().map(e=>{const s=evalMonth(e.id,mk).st;return `<button type="button" class="emp-c${e.id===S.view?' on':''}" data-act="viewEmp" data-id="${e.id}" aria-pressed="${e.id===S.view}"><span>${esc(e.full_name)}</span><b>${cg(s.cong)}<small>/${s.std}</small></b></button>`}).join('')}</div></div>`:''}
   <div class="sum">${sum.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
   <div class="cal-h">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<span>${x}</span>`).join('')}</div>
   <div class="cal">${'<div class="cell blank"></div>'.repeat(lead)}${days.map(x=>{const a=x.info.a||{};return `<div class="cell ${x.info.cls}${x.info.sun?' sun':''}" title="${esc(x.info.label)}"><b>${x.d.getDate()}</b>${a.in||a.out?`<span class="tm">${a.in||'--:--'} – ${a.out||'--:--'}</span>`:''}<span class="lb">${esc(x.info.label)}</span></div>`}).join('')}</div>
@@ -665,6 +667,7 @@ const acts={
   hideInstall:()=>{store.set('agm-hide-install','1');render()},
   holYear:d=>{S.holYear=d.y;render()},
   gotoMonth:d=>{S.month=d.m;refresh()},
+  viewEmp:d=>{S.view=d.id;render()},
   applyUpdate:()=>{location.replace(location.pathname+'?v='+Date.now()+location.hash)},
   holDel:async d=>{if(confirmTwice('h'+d.d)&&await run(sb.from('holidays').delete().eq('d',d.d),'Đã xoá ngày lễ'))refresh()},
   logout:async()=>{await sb.auth.signOut();S.self=null;S.view=null;G={pos:null,msg:''};location.hash='';render()},
