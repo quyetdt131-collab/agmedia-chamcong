@@ -145,7 +145,7 @@ drop policy if exists a_admin on public.activations;
 create policy a_admin on public.activations for select to authenticated using (public.my_role() = 'admin');
 
 drop policy if exists att_read on public.attendance;
-create policy att_read on public.attendance for select to authenticated using (public.can_see(emp_id));
+create policy att_read on public.attendance for select to authenticated using (emp_id = public.me() or public.my_role() = 'admin'); -- chỉ Admin xem chấm công người khác (14/12/2026)
 
 drop policy if exists r_read on public.requests;
 create policy r_read on public.requests for select to authenticated using (public.can_see(emp_id));

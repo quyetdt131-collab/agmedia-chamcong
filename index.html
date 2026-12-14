@@ -3,7 +3,7 @@
 <title>Chấm công AG MEDIA</title>
 <meta name="claude:search" content="Ứng dụng web chấm công bằng GPS có đăng nhập và phân quyền nhân viên, quản lý, admin. Nhân viên check-in, check-out trong bán kính văn phòng, gửi đơn xin nghỉ và đơn quên chấm công; quản lý duyệt đơn, giao việc có deadline, theo dõi dự án affiliate và video; admin tạo tài khoản bằng mã kích hoạt. Giao diện trắng và xanh dương, giống phần mềm HR timesheet.">
 <meta name="theme-color" content="#1d2bd8">
-<meta name="app-build" content="2026121403">
+<meta name="app-build" content="2026121404">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -279,7 +279,7 @@ async function loadAll(){
   S.cfg={lat:s.lat,lng:s.lng,radius:s.radius,applyT:s.apply_target,videoT:s.video_target};
   S.emps=q[1].data;
   if(!S.emps.some(e=>e.id===S.view))S.view=S.self.id;
-  S.att={};for(const a of q[2].data){(S.att[a.emp_id]??={})[a.work_date]={in:vnHM(a.check_in),out:vnHM(a.check_out),adm:a.device_id==='ADMIN-BU-CONG'}}
+  S.att={};for(const a of q[2].data){(S.att[a.emp_id]??={})[a.work_date]={in:vnHM(a.check_in),out:vnHM(a.check_out),adm:(a.device_id||'').startsWith('ADMIN-BU-CONG')}}
   S.reqs=q[3].data.map(r=>({id:r.id,emp:r.emp_id,kind:r.kind,type:r.leave_type,from:r.date_from,to:r.date_to,part:r.part||'full',date:r.kind==='early'?r.date_from:r.forgot_date,what:r.what,tin:(r.t_in||'').slice(0,5),tout:(r.t_out||'').slice(0,5),reason:r.reason,status:r.status,at:(r.created_at||'').slice(0,10)}));
   S.tasks=q[4].data.map(t=>({id:t.id,title:t.title,type:t.type,emp:t.emp_id,dl:Date.parse(t.deadline),target:t.target,done:t.done,col:t.col,prio:t.prio}));
   S.projects=q[5].data.map(p=>({id:p.id,name:p.name,plat:p.plat,niche:p.niche,comm:p.comm,applied:p.applied,status:p.status,approvedAt:p.approved_at||'',link:p.link||'',emp:p.emp_id}));
@@ -474,16 +474,16 @@ function forgotPrev(init){
 }
 
 V['bang-cong']=()=>{
-  const mk=S.month,{days,st}=evalMonth(S.view,mk),[y,m]=mk.split('-').map(Number),lead=(new Date(y,m-1,1).getDay()+6)%7;
+  const vw=isAdmin()?S.view:ME(),mk=S.month,{days,st}=evalMonth(vw,mk),[y,m]=mk.split('-').map(Number),lead=(new Date(y,m-1,1).getDay()+6)%7;
   const sum=[['Công chuẩn',st.std],['Công thực tế',cg(st.cong)],['Phép có công',cg(st.paid)+'/'+RULE.paid],['Muộn trong hạn mức',st.lateOk+'/'+RULE.lateN],['Muộn vi phạm',st.lateBad],['Về sớm không đơn',st.early],['Đơn quên chấm',st.forgot+'/'+RULE.forgot],['Thiếu chấm / vắng',st.missing+' / '+st.absent]];
-  return `<section class="band"><div class="mhead"><button type="button" class="btn" data-act="mon" data-n="-1" aria-label="Tháng trước">‹</button><h2>Bảng công ${m}/${y} · ${esc(empName(S.view))}</h2><button type="button" class="btn" data-act="mon" data-n="1" aria-label="Tháng sau">›</button></div>
-  ${isMgr()?`<div class="emc"><span>Số ngày công tháng ${m}/${y} (công thực tế / công chuẩn). Bấm vào tên để xem lịch của người đó.</span><div class="emc-l">${activeEmps().map(e=>{const s=evalMonth(e.id,mk).st;return `<button type="button" class="emp-c${e.id===S.view?' on':''}" data-act="viewEmp" data-id="${e.id}" aria-pressed="${e.id===S.view}"><span>${esc(e.full_name)}</span><b>${cg(s.cong)}<small>/${s.std}</small></b></button>`}).join('')}</div></div>`:''}
+  return `<section class="band"><div class="mhead"><button type="button" class="btn" data-act="mon" data-n="-1" aria-label="Tháng trước">‹</button><h2>Bảng công ${m}/${y} · ${esc(empName(vw))}</h2><button type="button" class="btn" data-act="mon" data-n="1" aria-label="Tháng sau">›</button></div>
+  ${isAdmin()?`<div class="emc"><span>Số ngày công tháng ${m}/${y} (công thực tế / công chuẩn). Bấm vào tên để xem lịch của người đó.</span><div class="emc-l">${activeEmps().map(e=>{const s=evalMonth(e.id,mk).st;return `<button type="button" class="emp-c${e.id===vw?' on':''}" data-act="viewEmp" data-id="${e.id}" aria-pressed="${e.id===vw}"><span>${esc(e.full_name)}</span><b>${cg(s.cong)}<small>/${s.std}</small></b></button>`}).join('')}</div></div>`:''}
   <div class="sum">${sum.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
   <div class="cal-h">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<span>${x}</span>`).join('')}</div>
   <div class="cal">${'<div class="cell blank"></div>'.repeat(lead)}${days.map(x=>{const a=x.info.a||{};return `<div class="cell ${x.info.cls}${x.info.sun?' sun':''}" title="${esc(x.info.label)}"><b>${x.d.getDate()}</b>${a.in||a.out?`<span class="tm">${a.in||'--:--'} – ${a.out||'--:--'}</span>`:''}<span class="lb">${esc(x.info.label)}</span></div>`}).join('')}</div>
   ${(()=>{const hs=Object.entries(S.hol).filter(([d])=>d.startsWith(mk)).sort();if(hs.length)return `<div class="holm"><b>Ngày lễ trong tháng:</b>${hs.map(([d,n])=>`<span class="chip hol">${fd(d)} · ${esc(n)}</span>`).join("")}</div>`;const nx=Object.entries(S.hol).filter(([d])=>d>mk+"-31").sort()[0];return nx?`<div class="holm"><span class="mut">Tháng này không có ngày lễ. Ngày lễ tiếp theo:</span><span class="chip hol">${fd(nx[0])}/${nx[0].slice(0,4)} · ${esc(nx[1])}</span><button type="button" class="link" data-act="gotoMonth" data-m="${nx[0].slice(0,7)}">Xem tháng ${+nx[0].slice(5,7)}/${nx[0].slice(0,4)} →</button></div>`:""})()}
   <p class="legend"><span class="chip ok">Đúng giờ</span><span class="chip warn">Muộn trong hạn mức</span><span class="chip bad">Vi phạm, thiếu công</span><span class="chip leave">Nghỉ phép</span><span class="chip now">Đang làm</span><span class="chip hol">Nghỉ lễ, Tết (1 công)</span><span class="chip off">Chủ nhật nghỉ</span></p></section>
-  ${isMgr()?`<section class="band"><h2>Tổng hợp tháng ${m}/${y}</h2><div class="scroll"><table><thead><tr><th>Nhân viên</th><th>Team</th><th class="r">Công</th><th class="r">Phép</th><th class="r">Muộn hạn mức</th><th class="r">Muộn vi phạm</th><th class="r">Về sớm</th><th class="r">Đơn quên chấm</th><th class="r">Thiếu / vắng</th></tr></thead><tbody>${activeEmps().map(e=>{const s=evalMonth(e.id,mk).st;return `<tr><td>${esc(e.full_name)}</td><td>${esc(e.team)}</td><td class="r">${cg(s.cong)}/${s.std}</td><td class="r">${cg(s.paid)}/${RULE.paid}</td><td class="r">${s.lateOk}/${RULE.lateN}</td><td class="r ${s.lateBad?'badc':''}">${s.lateBad}</td><td class="r ${s.early?'badc':''}">${s.early}</td><td class="r">${s.forgot}/${RULE.forgot}</td><td class="r ${s.missing+s.absent?'badc':''}">${s.missing} / ${s.absent}</td></tr>`}).join('')}</tbody></table></div></section>`:''}`;
+  ${isAdmin()?`<section class="band"><h2>Tổng hợp tháng ${m}/${y}</h2><div class="scroll"><table><thead><tr><th>Nhân viên</th><th>Team</th><th class="r">Công</th><th class="r">Phép</th><th class="r">Muộn hạn mức</th><th class="r">Muộn vi phạm</th><th class="r">Về sớm</th><th class="r">Đơn quên chấm</th><th class="r">Thiếu / vắng</th></tr></thead><tbody>${activeEmps().map(e=>{const s=evalMonth(e.id,mk).st;return `<tr><td>${esc(e.full_name)}</td><td>${esc(e.team)}</td><td class="r">${cg(s.cong)}/${s.std}</td><td class="r">${cg(s.paid)}/${RULE.paid}</td><td class="r">${s.lateOk}/${RULE.lateN}</td><td class="r ${s.lateBad?'badc':''}">${s.lateBad}</td><td class="r ${s.early?'badc':''}">${s.early}</td><td class="r">${s.forgot}/${RULE.forgot}</td><td class="r ${s.missing+s.absent?'badc':''}">${s.missing} / ${s.absent}</td></tr>`}).join('')}</tbody></table></div></section>`:''}`;
 };
 
 function tcard(t,ci,now){
@@ -565,7 +565,7 @@ V['tong-quan']=()=>{
     <div class="vlab">${days.map(d=>`<span>${fd(d)}</span>`).join('')}</div><div class="key"><span><i></i>Đã apply</span><span><i class="ap"></i>Được duyệt</span></div></div>
     <div><h2>Việc sắp đến hạn</h2><ul class="due">${due.map(t=>`<li><span>${esc(t.title)}${isMgr()?` <span class="mut">· ${esc(empName(t.emp))}</span>`:''}</span><b class="nw ${t.dl<now?'badc':t.dl-now<864e5?'warnc':''}">${rel(t.dl-now)}</b></li>`).join('')||'<li class="mut">Không có việc đang mở.</li>'}</ul><p><a href="#cong-viec">Xem bảng công việc</a></p></div>
   </div></section>
-  ${isMgr()?`<section class="band"><h2>Xếp hạng nhân viên, 7 ngày</h2><div class="scroll"><table><thead><tr><th>Nhân viên</th><th class="r">Apply</th><th class="r">Được duyệt</th><th class="r">Video</th><th class="r">Lượt xem</th><th class="r">Việc quá hạn</th><th class="r">Lỗi chấm công tháng</th></tr></thead><tbody>${activeEmps().map(e=>{const w0=days[0],p=S.projects.filter(x=>x.emp===e.id),v=S.videos.filter(x=>x.emp===e.id&&x.date>=w0),s=evalMonth(e.id,mkey(T)).st;return {e,ap:p.filter(x=>x.applied>=w0).length,ok:p.filter(x=>x.approvedAt>=w0).length,vc:v.length,vw:v.reduce((a,x)=>a+x.views,0),od:S.tasks.filter(t=>t.emp===e.id&&t.col!=='done'&&t.dl<now).length,er:s.lateBad+s.early+s.missing+s.absent}}).sort((a,b)=>b.ap-a.ap).map(r=>`<tr><td>${esc(r.e.full_name)}</td><td class="r">${r.ap}</td><td class="r">${r.ok}</td><td class="r">${r.vc}</td><td class="r">${num(r.vw)}</td><td class="r ${r.od?'badc':''}">${r.od}</td><td class="r ${r.er?'badc':''}">${r.er}</td></tr>`).join('')}</tbody></table></div></section>`:''}`;
+  ${isMgr()?`<section class="band"><h2>Xếp hạng nhân viên, 7 ngày</h2><div class="scroll"><table><thead><tr><th>Nhân viên</th><th class="r">Apply</th><th class="r">Được duyệt</th><th class="r">Video</th><th class="r">Lượt xem</th><th class="r">Việc quá hạn</th>${isAdmin()?'<th class="r">Lỗi chấm công tháng</th>':''}</tr></thead><tbody>${activeEmps().map(e=>{const w0=days[0],p=S.projects.filter(x=>x.emp===e.id),v=S.videos.filter(x=>x.emp===e.id&&x.date>=w0),s=isAdmin()?evalMonth(e.id,mkey(T)).st:{};return {e,ap:p.filter(x=>x.applied>=w0).length,ok:p.filter(x=>x.approvedAt>=w0).length,vc:v.length,vw:v.reduce((a,x)=>a+x.views,0),od:S.tasks.filter(t=>t.emp===e.id&&t.col!=='done'&&t.dl<now).length,er:s.lateBad+s.early+s.missing+s.absent}}).sort((a,b)=>b.ap-a.ap).map(r=>`<tr><td>${esc(r.e.full_name)}</td><td class="r">${r.ap}</td><td class="r">${r.ok}</td><td class="r">${r.vc}</td><td class="r">${num(r.vw)}</td><td class="r ${r.od?'badc':''}">${r.od}</td>${isAdmin()?`<td class="r ${r.er?'badc':''}">${r.er}</td>`:''}</tr>`).join('')}</tbody></table></div></section>`:''}`;
 };
 
 V['nhan-su']=()=>{
@@ -647,7 +647,7 @@ function render(){
   if(!S.self){$('#who').innerHTML='';$('#navwrap').hidden=true;$('#sub').textContent='Đăng nhập để chấm công và xem công việc';$('#view').innerHTML=authView();return}
   const e=S.self;$('#navwrap').hidden=false;
   $('#sub').textContent=`${e.full_name} · ${ROLE[e.role]}${e.team?' · '+e.team:''}`;
-  $('#who').innerHTML=`${isMgr()?`<label>Xem nhân viên<select id="viewSel">${empOpts(S.emps,S.view)}</select></label>`:''}<button type="button" class="tb" data-act="reload">Làm mới</button><button type="button" class="tb" data-act="logout">Đăng xuất</button>`;
+  $('#who').innerHTML=`${isAdmin()?`<label>Xem nhân viên<select id="viewSel">${empOpts(S.emps,S.view)}</select></label>`:''}<button type="button" class="tb" data-act="reload">Làm mới</button><button type="button" class="tb" data-act="logout">Đăng xuất</button>`;
   const r=route(),pend=S.reqs.filter(x=>x.status==='pending'&&x.emp!==ME()).length;
   $('#nav').innerHTML=tabs().map(([k,l])=>`<a href="#${k}" class="${k===r?'on':''}">${l}${k==='don-tu'&&isMgr()&&pend?`<i>${pend}</i>`:''}</a>`).join('');
   $('#view').innerHTML=V[r]();
@@ -668,7 +668,7 @@ const acts={
   hideInstall:()=>{store.set('agm-hide-install','1');render()},
   holYear:d=>{S.holYear=d.y;render()},
   gotoMonth:d=>{S.month=d.m;refresh()},
-  viewEmp:d=>{S.view=d.id;render()},
+  viewEmp:d=>{if(isAdmin()){S.view=d.id;render()}},
   applyUpdate:()=>{location.replace(location.pathname+'?v='+Date.now()+location.hash)},
   holDel:async d=>{if(confirmTwice('h'+d.d)&&await run(sb.from('holidays').delete().eq('d',d.d),'Đã xoá ngày lễ'))refresh()},
   logout:async()=>{await sb.auth.signOut();S.self=null;S.view=null;G={pos:null,msg:''};location.hash='';render()},
