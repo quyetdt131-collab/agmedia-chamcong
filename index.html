@@ -67,7 +67,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 .chip{display:inline-block;padding:2px 10px;border-radius:20px;font-size:13px;font-weight:500;background:var(--card);border:1px solid var(--line)}
 .chip.ok{background:var(--oks);color:var(--ok);border-color:transparent}
 .chip.warn{background:var(--warns);color:var(--warn);border-color:transparent}
-.chip.bad{background:var(--bads);color:var(--bad);border-color:transparent}
+.chip.bad{background:var(--bads);color:var(--bad);border-color:transparent}.chip.off{background:var(--bads);color:var(--bad);border-color:var(--bad)}
 .chip.leave,.chip.unpaid{background:var(--lvs);color:var(--lv);border-color:transparent}
 .chip.now{background:var(--accs);color:var(--acc);border-color:transparent}
 .chip.hol{background:var(--hols);color:var(--hol);border-color:transparent}
@@ -136,14 +136,14 @@ td input,td select{font:15px Inter,sans-serif;padding:6px 8px;border:1px solid v
 .sum div{background:var(--card);border-radius:10px;padding:10px 14px;display:grid}
 .sum span{font-size:13px;color:var(--mut)}.sum b{font-size:22px;font-variant-numeric:tabular-nums}
 .cal-h,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-.cal-h span{font-size:13px;color:var(--mut);text-align:center;padding:4px}
+.cal-h span{font-size:13px;color:var(--mut);text-align:center;padding:4px}.cal-h span:last-child{color:var(--bad);font-weight:700}
 .cell{min-height:92px;border-radius:9px;padding:7px 8px;background:var(--card);display:flex;flex-direction:column;gap:2px;border:1px solid var(--line)}
 .cell b{font-size:15px}.cell .tm{font-size:12px;font-variant-numeric:tabular-nums}.cell .lb{font-size:12px;line-height:1.3}
 .cell.blank{background:none;border:0}
 .cell.ok{background:var(--bg);border-left:4px solid var(--ok)}.cell.warn{background:var(--warns);border-color:transparent}
 .cell.bad{background:var(--bads);border-color:transparent}.cell.bad .lb{color:var(--bad)}
 .cell.leave,.cell.unpaid{background:var(--lvs);border-color:transparent}.cell.now{background:var(--accs);border-color:transparent}
-.cell.off{opacity:.55}
+.cell.off{background:var(--bads);border:1px solid var(--bad)}.cell.off b,.cell.off .lb{color:var(--bad);font-weight:700}
 .cell.hol{background:var(--hols);border:1px solid var(--hol)}.cell.hol b,.cell.hol .lb{color:var(--hol);font-weight:700}
 .holm{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
@@ -479,7 +479,7 @@ V['bang-cong']=()=>{
   <div class="cal-h">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<span>${x}</span>`).join('')}</div>
   <div class="cal">${'<div class="cell blank"></div>'.repeat(lead)}${days.map(x=>{const a=x.info.a||{};return `<div class="cell ${x.info.cls}" title="${esc(x.info.label)}"><b>${x.d.getDate()}</b>${a.in||a.out?`<span class="tm">${a.in||'--:--'} – ${a.out||'--:--'}</span>`:''}<span class="lb">${esc(x.info.label)}</span></div>`}).join('')}</div>
   ${(()=>{const hs=Object.entries(S.hol).filter(([d])=>d.startsWith(mk)).sort();if(hs.length)return `<div class="holm"><b>Ngày lễ trong tháng:</b>${hs.map(([d,n])=>`<span class="chip hol">${fd(d)} · ${esc(n)}</span>`).join("")}</div>`;const nx=Object.entries(S.hol).filter(([d])=>d>mk+"-31").sort()[0];return nx?`<div class="holm"><span class="mut">Tháng này không có ngày lễ. Ngày lễ tiếp theo:</span><span class="chip hol">${fd(nx[0])}/${nx[0].slice(0,4)} · ${esc(nx[1])}</span><button type="button" class="link" data-act="gotoMonth" data-m="${nx[0].slice(0,7)}">Xem tháng ${+nx[0].slice(5,7)}/${nx[0].slice(0,4)} →</button></div>`:""})()}
-  <p class="legend"><span class="chip ok">Đúng giờ</span><span class="chip warn">Muộn trong hạn mức</span><span class="chip bad">Vi phạm, thiếu công</span><span class="chip leave">Nghỉ phép</span><span class="chip now">Đang làm</span><span class="chip hol">Nghỉ lễ, Tết (1 công)</span></p></section>
+  <p class="legend"><span class="chip ok">Đúng giờ</span><span class="chip warn">Muộn trong hạn mức</span><span class="chip bad">Vi phạm, thiếu công</span><span class="chip leave">Nghỉ phép</span><span class="chip now">Đang làm</span><span class="chip hol">Nghỉ lễ, Tết (1 công)</span><span class="chip off">Chủ nhật nghỉ</span></p></section>
   ${isMgr()?`<section class="band"><h2>Tổng hợp tháng ${m}/${y}</h2><div class="scroll"><table><thead><tr><th>Nhân viên</th><th>Team</th><th class="r">Công</th><th class="r">Phép</th><th class="r">Muộn hạn mức</th><th class="r">Muộn vi phạm</th><th class="r">Về sớm</th><th class="r">Đơn quên chấm</th><th class="r">Thiếu / vắng</th></tr></thead><tbody>${activeEmps().map(e=>{const s=evalMonth(e.id,mk).st;return `<tr><td>${esc(e.full_name)}</td><td>${esc(e.team)}</td><td class="r">${cg(s.cong)}/${s.std}</td><td class="r">${cg(s.paid)}/${RULE.paid}</td><td class="r">${s.lateOk}/${RULE.lateN}</td><td class="r ${s.lateBad?'badc':''}">${s.lateBad}</td><td class="r ${s.early?'badc':''}">${s.early}</td><td class="r">${s.forgot}/${RULE.forgot}</td><td class="r ${s.missing+s.absent?'badc':''}">${s.missing} / ${s.absent}</td></tr>`}).join('')}</tbody></table></div></section>`:''}`;
 };
 
