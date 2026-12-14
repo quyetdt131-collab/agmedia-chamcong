@@ -3,7 +3,7 @@
 <title>Chấm công AG MEDIA</title>
 <meta name="claude:search" content="Ứng dụng web chấm công bằng GPS có đăng nhập và phân quyền nhân viên, quản lý, admin. Nhân viên check-in, check-out trong bán kính văn phòng, gửi đơn xin nghỉ và đơn quên chấm công; quản lý duyệt đơn, giao việc có deadline, theo dõi dự án affiliate và video; admin tạo tài khoản bằng mã kích hoạt. Giao diện trắng và xanh dương, giống phần mềm HR timesheet.">
 <meta name="theme-color" content="#1d2bd8">
-<meta name="app-build" content="2026121408">
+<meta name="app-build" content="2026121409">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -364,6 +364,30 @@ function radar(){
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const ANDROID=/Android/i.test(navigator.userAgent);
 const STANDALONE=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+/* ===== thông báo nhắc chấm công (Web Push) ===== */
+const PUSH={st:'',reg:null};
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const keyBytes=k=>{const t=k.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((k.length+3)%4),r=atob(t),o=new Uint8Array(r.length);for(let i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o};
+async function pushSync(){
+  try{
+    if(!('serviceWorker' in navigator))return;
+    PUSH.reg=PUSH.reg||await navigator.serviceWorker.register('sw.js');
+    if(!pushOk()){PUSH.st='';return}
+    const sub=await PUSH.reg.pushManager.getSubscription();
+    PUSH.st=Notification.permission==='denied'?'denied':sub&&Notification.permission==='granted'?'on':'off';
+    if(sub&&PUSH.st==='on'&&S.self){const j=sub.toJSON();await sb.rpc('push_save',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:navigator.userAgent})}
+  }catch(e){}
+  if(S.ready)render();
+}
+function pushCard(){
+  const when='Nhắc lúc 08:57 nếu bạn chưa check-in, và 17:30 (thứ Bảy 16:00) nếu chưa check-out. Không nhắc Chủ nhật, ngày lễ, ngày nghỉ phép.';
+  let body;
+  if(!pushOk())body=IOS&&!STANDALONE?'<p class="mut sm" style="margin:0">Trên iPhone, hãy thêm app vào Màn hình chính rồi mở app từ biểu tượng đó, sau đó bấm <b>Bật thông báo</b> tại đây.</p>':'<p class="mut sm" style="margin:0">Trình duyệt này chưa hỗ trợ thông báo. Hãy mở app bằng Chrome (Android) hoặc từ Màn hình chính (iPhone, iOS 16.4 trở lên).</p>';
+  else if(PUSH.st==='on')body=`<p class="okc" style="margin:0 0 8px">✓ Đã bật thông báo trên điện thoại này.</p><div class="btns"><button type="button" class="btn" data-act="pushTest">Gửi thử</button><button type="button" class="btn" data-act="pushOff">Tắt thông báo</button></div>`;
+  else if(PUSH.st==='denied')body='<p class="note" style="margin:0">Điện thoại đang chặn thông báo của app. Vào Cài đặt → Thông báo (iPhone) hoặc Cài đặt trang web của Chrome (Android), cho phép thông báo của AG Chấm công, rồi mở lại app.</p>';
+  else body='<button type="button" class="btn pri" data-act="pushOn">Bật thông báo</button>';
+  return `<section class="band"><div class="card"><h2 style="margin-top:0">Thông báo nhắc chấm công</h2><p class="mut sm">${when}</p>${body}</div></section>`;
+}
 function installHint(){
   if(STANDALONE||!(IOS||ANDROID)||store.get('agm-hide-install')==='1')return '';
   const how=IOS?'bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên ở thanh dưới Safari) → <b>Thêm vào MH chính</b> → <b>Thêm</b>':'bấm <b>⋮</b> ở góc trên Chrome → <b>Thêm vào màn hình chính</b> (hoặc <b>Cài đặt ứng dụng</b>)';
@@ -421,6 +445,7 @@ V['cham-cong']=()=>{
     <button type="button" class="btn pri" data-act="locate">Lấy vị trí GPS</button>
     <p class="mut sm">Giờ chấm công lấy theo máy chủ (giờ Việt Nam), không theo đồng hồ điện thoại.</p>
   </div></section>
+  ${pushCard()}
   <section class="band"><h2>Hạn mức tháng ${+ds.slice(5,7)}</h2><div class="quota">
     ${meter('Phép có công',st.paid,RULE.paid,'ngày')}${meter('Đi muộn ≤ 15 phút',st.lateOk,RULE.lateN,'lần')}${meter('Quên chấm công',Math.min(st.forgot,RULE.forgot),RULE.forgot,'lần')}
     <div class="q"><b class="${errs?'badc':''}">${errs}</b><span>Lỗi cần xử lý</span><small>${st.lateBad} lần muộn vi phạm · ${st.early} lần về sớm · ${st.missing} ngày thiếu chấm · ${st.absent} ngày vắng</small></div>
@@ -700,6 +725,24 @@ const acts={
   gotoMonth:d=>{S.month=d.m;refresh()},
   needDon:d=>{S.prefill={k:d.k,d:d.d,w:d.w};if(location.hash==='#don-tu')render();else location.hash='don-tu';setTimeout(()=>{const f=$(d.k==='late'?'#fLate':'#fForgot');if(f){f.scrollIntoView({behavior:'smooth',block:'start'});const r=f.elements.reason;if(r)r.focus()}},120)},
   viewEmp:d=>{if(isAdmin()){S.view=d.id;render()}},
+  pushOn:async()=>{
+    if(!pushOk())return;
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){PUSH.st=perm==='denied'?'denied':'off';toast('Bạn chưa cho phép thông báo.',1);render();return}
+    try{
+      const key=await run(sb.rpc('push_public_key'));if(!key)return;
+      if(key===true){toast('Máy chủ chưa sẵn sàng gửi thông báo. Thử lại sau nhé.',1);return}
+      const reg=PUSH.reg||await navigator.serviceWorker.register('sw.js');PUSH.reg=reg;await navigator.serviceWorker.ready;
+      const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(key)});
+      const j=sub.toJSON();
+      if(await run(sb.rpc('push_save',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:navigator.userAgent}),'Đã bật thông báo nhắc chấm công')){PUSH.st='on';render()}
+    }catch(e){toast('Không bật được thông báo trên máy này: '+errMsg(e),1)}
+  },
+  pushOff:async()=>{
+    try{const sub=PUSH.reg&&await PUSH.reg.pushManager.getSubscription();if(sub){await run(sb.rpc('push_remove',{p_endpoint:sub.endpoint}));await sub.unsubscribe()}}catch(e){}
+    PUSH.st='off';toast('Đã tắt thông báo trên điện thoại này');render();
+  },
+  pushTest:async()=>{await run(sb.rpc('push_test'),'Đã gửi thử. Thông báo sẽ đến trong vài giây.')},
   applyUpdate:()=>{location.replace(location.pathname+'?v='+Date.now()+location.hash)},
   holDel:async d=>{if(confirmTwice('h'+d.d)&&await run(sb.from('holidays').delete().eq('d',d.d),'Đã xoá ngày lễ'))refresh()},
   logout:async()=>{await sb.auth.signOut();S.self=null;S.view=null;G={pos:null,msg:''};location.hash='';render()},
@@ -725,7 +768,7 @@ const acts={
   copyInvite:async()=>{try{await navigator.clipboard.writeText(inviteText(S.invite));toast('Đã sao chép, dán vào Zalo hoặc email để gửi')}catch(e){const r=document.createRange();r.selectNodeContents($('#inviteText'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Đã chọn sẵn nội dung, bấm giữ để sao chép')}}
 };
 const subs={
-  fLogin:async f=>{const v=Object.fromEntries(new FormData(f));if(await run(sb.auth.signInWithPassword({email:v.email.trim(),password:v.password}))){S.view=null;await refresh()}},
+  fLogin:async f=>{const v=Object.fromEntries(new FormData(f));if(await run(sb.auth.signInWithPassword({email:v.email.trim(),password:v.password}))){S.view=null;await refresh();pushSync()}},
   fActivate:async f=>{const v=Object.fromEntries(new FormData(f));if(v.password!==v.password2)return toast('Hai lần nhập mật khẩu không khớp');if(v.password.length<8)return toast('Mật khẩu cần ít nhất 8 ký tự');
     const r=await run(sb.auth.signUp({email:v.email.trim(),password:v.password,options:{data:{code:v.code.trim().toUpperCase()},emailRedirectTo:APP_URL}}));
     if(!r)return;if(r.session){toast('Kích hoạt thành công!');S.view=null;await refresh()}else{S.authTab='login';render();toast('Đã kích hoạt. Mở email, bấm link xác nhận của Supabase, rồi đăng nhập bằng mật khẩu vừa đặt.',1)}},
@@ -769,7 +812,7 @@ const BUILD=(document.querySelector('meta[name=app-build]')||{}).content||'';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'})).text();const m=t.match(/name="app-build" content="([^"]+)"/);if(m&&m[1]!==BUILD)$('#upd').hidden=false}catch(e){}}
 checkUpdate();setInterval(checkUpdate,10*60*1000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
-(async()=>{if(sb){try{await loadAll()}catch(e){toast(errMsg(e),1)}sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){S.self=null;render()}})}S.ready=true;render()})();
+(async()=>{if(sb){try{await loadAll()}catch(e){toast(errMsg(e),1)}pushSync();sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){S.self=null;render()}})}S.ready=true;render()})();
 }
 </script>
 </body></html>
