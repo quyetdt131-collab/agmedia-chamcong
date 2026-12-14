@@ -3,7 +3,7 @@
 <title>Chấm công AG MEDIA</title>
 <meta name="claude:search" content="Ứng dụng web chấm công bằng GPS có đăng nhập và phân quyền nhân viên, quản lý, admin. Nhân viên check-in, check-out trong bán kính văn phòng, gửi đơn xin nghỉ và đơn quên chấm công; quản lý duyệt đơn, giao việc có deadline, theo dõi dự án affiliate và video; admin tạo tài khoản bằng mã kích hoạt. Giao diện trắng và xanh dương, giống phần mềm HR timesheet.">
 <meta name="theme-color" content="#1d2bd8">
-<meta name="app-build" content="2026121404">
+<meta name="app-build" content="2026121405">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -246,6 +246,7 @@ function errMsg(e){let m=(e&&(e.message||e.error_description))||String(e);
   if(/User already registered/i.test(m))return 'Email này đã có tài khoản. Hãy đăng nhập, hoặc nhờ Admin cấp mã mới nếu quên mật khẩu.';
   if(/Password should be/i.test(m))return 'Mật khẩu cần ít nhất 6 ký tự.';
   if(/rate limit/i.test(m))return 'Thao tác quá nhiều lần, hãy thử lại sau ít phút.';
+  if(/admin_bu_cong/i.test(m)&&/schema cache|does not exist|Could not find/i.test(m))return 'Chưa cài chức năng Bù công. Admin cần chạy lệnh SQL cài đặt một lần trong Supabase.';
   if(/row-level security/i.test(m))return 'Bạn không có quyền thực hiện thao tác này.';
   if(/Failed to fetch|NetworkError/i.test(m))return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
   return m}
@@ -584,6 +585,11 @@ V['nhan-su']=()=>{
     <p class="mut sm" style="margin:0">Quản lý chỉ xem và duyệt được dữ liệu của nhân viên cùng team.</p></form>
   <div class="card"><h2>Gửi thông tin đăng nhập</h2>${S.invite?`<p class="mut sm" style="margin:0">Gửi tin nhắn này cho ${esc(S.invite.name)} qua Zalo hoặc email:</p><div class="invite" id="inviteText">${esc(inviteText(S.invite))}</div><button type="button" class="btn pri" data-act="copyInvite">Sao chép tin nhắn</button>`:'<p class="mut">Sau khi thêm nhân viên hoặc cấp lại mã, nội dung tin nhắn gửi cho họ sẽ hiện ở đây.</p><ol class="rules"><li>Admin thêm nhân viên, hệ thống tạo mã kích hoạt 8 ký tự.</li><li>Nhân viên mở link, chọn “Kích hoạt tài khoản”, nhập email, mã và tự đặt mật khẩu.</li><li>Lần chấm công đầu tiên, điện thoại của nhân viên được gắn vào tài khoản.</li><li>Quên mật khẩu hoặc đổi máy: Admin bấm “Cấp lại mã” hoặc “Đặt lại thiết bị”. Dữ liệu cũ vẫn giữ nguyên.</li></ol>'}</div>
   </div></section>`:''}
+  ${ad?`<section class="band"><form class="card form" id="fBu"><h2>Bù công</h2>
+    <p class="mut sm" style="margin:0">Dùng khi nhân viên đi làm đủ nhưng chưa có dữ liệu chấm công, ví dụ những ngày trước khi dùng app. Ngày làm việc còn trống được ghi 09:00 – 17:30 (Thứ Bảy 16:00). Bỏ qua Chủ nhật và ngày lễ. Ngày đã có chấm công thật thì giữ giờ thật, chỉ điền phần thiếu. Nếu ngày bắt đầu tính công muộn hơn "Từ ngày" thì được lùi về "Từ ngày". Trên lịch, các ngày này ghi "Admin bù công".</p>
+    <label>Nhân viên<select name="emp" required><option value="">Chọn nhân viên</option>${empOpts(activeEmps(),'')}</select></label>
+    <div class="row"><label>Từ ngày<input type="date" name="from" required max="${todayS()}"></label><label>Đến ngày<input type="date" name="to" required max="${todayS()}"></label></div>
+    <button class="btn pri">Bù công</button></form></section>`:''}
   <section class="band"><h2>Nhân sự (${S.emps.length})</h2><datalist id="teamList">${teams.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
   <table class="stack"><thead><tr><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Team</th><th>Tài khoản</th><th>Thiết bị</th><th></th></tr></thead><tbody>${rows}</tbody></table></section>`;
 };
@@ -710,6 +716,10 @@ const subs={
   fEmp:async f=>{const v=Object.fromEntries(new FormData(f));const row={full_name:v.full_name.trim(),email:v.email.trim().toLowerCase(),phone:v.phone.trim(),role:v.role,team:v.team.trim()};
     const ins=await run(sb.from('employees').insert(row).select('id').single());if(!ins)return;
     const code=await run(sb.rpc('admin_new_code',{p_emp:ins.id}));if(code)S.invite={name:row.full_name,email:row.email,code};toast('Đã thêm '+row.full_name,1);await refresh()},
+  fBu:async f=>{const v=Object.fromEntries(new FormData(f));if(!v.emp||!v.from||!v.to)return toast('Hãy chọn nhân viên, từ ngày và đến ngày');
+    if(v.to<v.from)return toast('"Đến ngày" phải sau "Từ ngày"');if(v.to>todayS())return toast('Không bù công cho ngày trong tương lai');
+    const n=await run(sb.rpc('admin_bu_cong',{p_emp:v.emp,p_from:v.from,p_to:v.to}));if(n===null)return;
+    toast(`Đã bù công ${n===true?0:n} ngày cho ${empName(v.emp)}`);S.view=v.emp;S.month=mkey(v.from);location.hash='bang-cong';refresh()},
   fHol:async f=>{const v=Object.fromEntries(new FormData(f));if(!v.d||!v.name.trim())return toast('Hãy nhập ngày và tên ngày lễ');
     if(await run(sb.from('holidays').upsert({d:v.d,name:v.name.trim()}),'Đã lưu ngày lễ')){S.holYear=v.d.slice(0,4);refresh()}},
   fCfg:async f=>{const v=Object.fromEntries(new FormData(f)),lat=+v.lat,lng=+v.lng;if(!(lat>=-90&&lat<=90&&lng>=-180&&lng<=180))return toast('Tọa độ không hợp lệ');
