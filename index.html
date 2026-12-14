@@ -3,7 +3,7 @@
 <title>Chấm công AG MEDIA</title>
 <meta name="claude:search" content="Ứng dụng web chấm công bằng GPS có đăng nhập và phân quyền nhân viên, quản lý, admin. Nhân viên check-in, check-out trong bán kính văn phòng, gửi đơn xin nghỉ và đơn quên chấm công; quản lý duyệt đơn, giao việc có deadline, theo dõi dự án affiliate và video; admin tạo tài khoản bằng mã kích hoạt. Giao diện trắng và xanh dương, giống phần mềm HR timesheet.">
 <meta name="theme-color" content="#1d2bd8">
-<meta name="app-build" content="2026121406">
+<meta name="app-build" content="2026121407">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -73,6 +73,7 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 .chip.hol{background:var(--hols);color:var(--hol);border-color:transparent}
 .note{background:var(--warns);color:var(--warn);padding:10px 14px;border-radius:9px;font-size:14px;margin:12px 0 0}
 .note.info{background:var(--accs);color:var(--acc)}
+.note.bad{background:var(--bads);color:var(--bad);border:1px solid var(--bad)}.need{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.need li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;justify-content:space-between;color:var(--ink)}.need li span{flex:1 1 200px}
 .note:empty{display:none}
 .note a{color:inherit;font-weight:600}
 table{width:100%;border-collapse:collapse;font-size:15px}
@@ -283,7 +284,7 @@ async function loadAll(){
   S.emps=q[1].data;
   if(!S.emps.some(e=>e.id===S.view))S.view=S.self.id;
   S.att={};for(const a of q[2].data){(S.att[a.emp_id]??={})[a.work_date]={in:vnHM(a.check_in),out:vnHM(a.check_out),adm:(a.device_id||'').startsWith('ADMIN-BU-CONG')}}
-  S.reqs=q[3].data.map(r=>({id:r.id,emp:r.emp_id,kind:r.kind,type:r.leave_type,from:r.date_from,to:r.date_to,part:r.part||'full',date:r.kind==='early'?r.date_from:r.forgot_date,what:r.what,tin:(r.t_in||'').slice(0,5),tout:(r.t_out||'').slice(0,5),reason:r.reason,status:r.status,at:(r.created_at||'').slice(0,10)}));
+  S.reqs=q[3].data.map(r=>({id:r.id,emp:r.emp_id,kind:r.kind,type:r.leave_type,from:r.date_from,to:r.date_to,part:r.part||'full',date:(r.kind==='early'||r.kind==='late')?r.date_from:r.forgot_date,what:r.what,tin:(r.t_in||'').slice(0,5),tout:(r.t_out||'').slice(0,5),reason:r.reason,status:r.status,at:(r.created_at||'').slice(0,10)}));
   S.tasks=q[4].data.map(t=>({id:t.id,title:t.title,type:t.type,emp:t.emp_id,dl:Date.parse(t.deadline),target:t.target,done:t.done,col:t.col,prio:t.prio}));
   S.projects=q[5].data.map(p=>({id:p.id,name:p.name,plat:p.plat,niche:p.niche,comm:p.comm,applied:p.applied,status:p.status,approvedAt:p.approved_at||'',link:p.link||'',emp:p.emp_id}));
   S.videos=q[6].data.map(v=>({id:v.id,date:v.vdate,ch:v.ch,link:v.link||'',proj:v.proj||'',views:v.views||0,clicks:v.clicks||0,orders:v.orders||0,emp:v.emp_id}));
@@ -299,11 +300,14 @@ function paidUsed(emp,mk){return S.reqs.filter(r=>r.emp===emp&&r.kind==='leave'&
 function forgotUsed(emp,mk){return S.reqs.filter(r=>r.emp===emp&&r.kind==='forgot'&&r.status!=='rejected'&&r.date&&mkey(r.date)===mk).length}
 function leaveOn(emp,ds){const r=S.reqs.find(r=>r.emp===emp&&r.kind==='leave'&&r.status==='approved'&&r.from<=ds&&r.to>=ds);return r?{paid:r.type==='paid',part:r.from===r.to?r.part:'full'}:null}
 function attOf(emp,ds){const a=Object.assign({},(S.att[emp]||{})[ds]||{});a.fixed=false;for(const r of S.reqs){if(r.emp===emp&&r.kind==='forgot'&&r.status==='approved'&&r.date===ds){if(r.what!=='out'&&r.tin&&!a.in){a.in=r.tin;a.fixed=true}if(r.what!=='in'&&r.tout&&!a.out){a.out=r.tout;a.fixed=true}}}return a}
+const forgotReq=(emp,ds)=>S.reqs.find(r=>r.emp===emp&&r.kind==='forgot'&&r.status!=='rejected'&&r.date===ds);
+const lateReq=(emp,ds)=>S.reqs.filter(r=>r.emp===emp&&r.kind==='late'&&r.date===ds).sort((a,b)=>(a.status==='rejected')-(b.status==='rejected'))[0];
+const leavePending=(emp,ds)=>S.reqs.some(r=>r.emp===emp&&r.kind==='leave'&&r.status==='pending'&&r.from<=ds&&r.to>=ds);
 const pendingForgot=(emp,ds)=>S.reqs.some(r=>r.emp===emp&&r.kind==='forgot'&&r.status==='pending'&&r.date===ds);
 const earlyOn=(emp,ds)=>S.reqs.find(r=>r.emp===emp&&r.kind==='early'&&r.status!=='rejected'&&r.date===ds);
 function evalMonth(emp,mk){
-  const[y,m]=mk.split('-').map(Number),T=todayS(),days=[];let lateOk=0;
-  const st={std:0,cong:0,lateOk:0,lateBad:0,early:0,missing:0,absent:0};
+  const[y,m]=mk.split('-').map(Number),T=todayS(),days=[];let lateOk=0,fN=0;
+  const st={std:0,cong:0,lateOk:0,lateBad:0,early:0,missing:0,absent:0,need:0};
   const em=S.emps.find(e=>e.id===emp),start=em&&em.created_at?fDate.format(new Date(em.created_at)):'';
   for(let d=new Date(y,m-1,1);d.getMonth()===m-1;d=addDays(d,1)){
     const ds=ymd(d),sh=shift(d);let info;
@@ -311,32 +315,33 @@ function evalMonth(emp,mk){
     else if(start&&ds<start)info={cls:'off',label:'Chưa vào làm',cong:0};
     else if(S.hol[ds]){st.std++;const a=attOf(emp,ds);info={cls:'hol',label:S.hol[ds]+(a.in||a.out?' · có đi làm':''),cong:1,a:(a.in||a.out)?a:undefined}}
     else{
-      st.std++;const lv=leaveOn(emp,ds),a=attOf(emp,ds),has=a.in||a.out;
+      st.std++;const lv=leaveOn(emp,ds),a=attOf(emp,ds),has=a.in||a.out,fr=lv||ds>T?null:forgotReq(emp,ds);if(fr)fN++;
       if(lv&&lv.part==='full')info={cls:lv.paid?'leave':'unpaid',label:lv.paid?'Phép có công':'Nghỉ không lương',cong:lv.paid?1:0};
       else if(lv)info={cls:'leave',label:'Nghỉ nửa ngày'+(lv.paid?' có công':''),cong:(lv.paid?.5:0)+(has?.5:0),a};
       else if(ds>T)info={cls:'future',label:'',cong:0};
-      else if(!has){if(ds===T)info={cls:'future',label:'Chưa chấm công',cong:0};else{info={cls:'bad',label:'Vắng không phép',cong:0};st.absent++}}
+      else if(!has){if(ds===T)info={cls:'future',label:'Chưa chấm công',cong:0};else{st.absent++;info=fr?{cls:'bad',label:'Vắng · đơn quên chấm công chờ duyệt',cong:0}:leavePending(emp,ds)?{cls:'bad',label:'Vắng · đơn nghỉ chờ duyệt',cong:0}:{cls:'bad',label:'Vắng không phép · cần làm đơn',cong:0,need:{k:'absent',t:'Vắng không có đơn'}}}}
       else{
-        const notes=[];let cls='ok',cong=1,late=null;
-        if(a.in){const lm=toMin(a.in)-sh.in;if(lm>0){if(lm<=RULE.lateMax&&lateOk<RULE.lateN){lateOk++;st.lateOk++;notes.push(`Muộn ${lm}′ (${lateOk}/${RULE.lateN})`);cls='warn';late={m:lm,ok:true}}else{st.lateBad++;notes.push(`Muộn ${lm}′ · vượt hạn mức`);cls='bad';late={m:lm,ok:false}}}}
+        const notes=[];let cls='ok',cong=1,late=null,need=null;
+        if(a.in){const lm=toMin(a.in)-sh.in;if(lm>0){if(lm<=RULE.lateMax&&lateOk<RULE.lateN){lateOk++;st.lateOk++;notes.push(`Muộn ${lm}′ (${lateOk}/${RULE.lateN}) · hợp lệ`);cls='warn';late={m:lm,ok:true}}else{const lr=lateReq(emp,ds);if(lr&&lr.status==='approved'){notes.push(`Muộn ${lm}′ · có đơn giải trình`);cls='warn';late={m:lm,ok:true,don:1}}else{st.lateBad++;cls='bad';late={m:lm,ok:false};if(lr&&lr.status==='pending')notes.push(`Muộn ${lm}′ · vượt hạn mức · đơn chờ duyệt`);else{notes.push(`Muộn ${lm}′ · vượt hạn mức · cần làm đơn`+(lr?' (đơn trước bị từ chối)':''));need={k:'late',t:`Đi muộn ${lm} phút, vượt hạn mức`}}}}}}
         if(a.out){const e=sh.out-toMin(a.out);if(e>0){
-          const ex=earlyOn(emp,ds),wm=a.in?workedMin(a.in,a.out):0;cong=Math.min(1,Math.round(wm/480*100)/100);
+          const ex=earlyOn(emp,ds),wm=workedMin(a.in||'09:00',a.out);cong=Math.min(1,Math.round(wm/480*100)/100);
           const calc=`${hrs(wm)} ÷ 8 = ${cg(cong)} công`;
           if(ex&&ex.status==='approved'){notes.push(`Về sớm có đơn · ${calc}`);if(cls==='ok')cls='warn'}
           else if(ex){notes.push(`Về sớm · đơn chờ duyệt · ${calc}`);if(cls==='ok')cls='warn'}
           else{st.early++;notes.push(`Về sớm ${e}′ · vi phạm · ${calc}`);cls='bad'}}}
         if(!a.in||!a.out){
           if(ds===T&&a.in){notes.unshift('Đang làm');if(cls==='ok')cls='now';cong=0}
-          else{st.missing++;notes.unshift(pendingForgot(emp,ds)?'Thiếu chấm công · đơn chờ duyệt':'Thiếu chấm công');cls='bad';cong=0}
+          else if(fr){st.missing++;notes.unshift('Thiếu chấm công · đơn chờ duyệt');cls='bad';cong=0}
+          else{fN++;const w=!a.in?'check-in':'check-out';if(fN<=RULE.forgot){notes.unshift(`Quên ${w} (${fN}/${RULE.forgot}) · hợp lệ`);if(cls==='ok')cls='warn'}else{st.missing++;notes.unshift(`Quên ${w} · vượt hạn mức · cần làm đơn`);cls='bad';cong=0;need={k:'forgot',what:a.in?'out':'in',t:`Quên ${w} lần thứ ${fN}, vượt hạn mức ${RULE.forgot} lần`}}}
         }
         if(a.fixed)notes.push('đã bổ sung qua đơn');
         if(a.adm)notes.push('Admin bù công');
-        info={cls,label:notes.join(' · ')||'Đúng giờ',cong,a,late};
+        info={cls,label:notes.join(' · ')||'Đúng giờ',cong,a,late,need};
       }
     }
-    st.cong+=info.cong;days.push({ds,d:new Date(d),info});
+    if(info.need)st.need++;st.cong+=info.cong;days.push({ds,d:new Date(d),info});
   }
-  st.paid=paidUsed(emp,mk);st.forgot=forgotUsed(emp,mk);
+  st.paid=paidUsed(emp,mk);st.forgot=fN;
   return{days,st};
 }
 
@@ -384,6 +389,12 @@ function authView(){
   </div></section>`;
 }
 
+/* ===== ngày bắt buộc làm đơn ===== */
+function needBanner(emp,days){
+  const L=days.filter(x=>x.info.need);if(!L.length)return '';const own=emp===ME();
+  return `<div class="note bad" style="margin:0 0 12px"><b>⚠ ${own?'Bạn':esc(empName(emp))} có ${L.length} ngày vượt hạn mức, bắt buộc làm đơn:</b><ul class="need">${L.map(x=>`<li><span><b>${DOW[x.d.getDay()]} ${fd(x.ds)}</b> · ${esc(x.info.need.t)}</span>${own?`<button type="button" class="btn sm pri" data-act="needDon" data-k="${x.info.need.k}" data-d="${x.ds}" data-w="${x.info.need.what||''}">${x.info.need.k==='late'?'Làm đơn giải trình':x.info.need.k==='forgot'?'Làm đơn quên chấm công':'Làm đơn'}</button>`:''}</li>`).join('')}</ul></div>`;
+}
+
 /* ===== các màn hình ===== */
 const V={};
 V['cham-cong']=()=>{
@@ -410,29 +421,29 @@ V['cham-cong']=()=>{
     <p class="mut sm">Giờ chấm công lấy theo máy chủ (giờ Việt Nam), không theo đồng hồ điện thoại.</p>
   </div></section>
   <section class="band"><h2>Hạn mức tháng ${+ds.slice(5,7)}</h2><div class="quota">
-    ${meter('Phép có công',st.paid,RULE.paid,'ngày')}${meter('Đi muộn tối đa 15 phút',st.lateOk,RULE.lateN,'lần')}${meter('Đơn quên chấm công',st.forgot,RULE.forgot,'lần')}
+    ${meter('Phép có công',st.paid,RULE.paid,'ngày')}${meter('Đi muộn ≤ 15 phút',st.lateOk,RULE.lateN,'lần')}${meter('Quên chấm công',Math.min(st.forgot,RULE.forgot),RULE.forgot,'lần')}
     <div class="q"><b class="${errs?'badc':''}">${errs}</b><span>Lỗi cần xử lý</span><small>${st.lateBad} lần muộn vi phạm · ${st.early} lần về sớm · ${st.missing} ngày thiếu chấm · ${st.absent} ngày vắng</small></div>
-  </div>${st.missing?`<p class="note">Bạn có ${st.missing} ngày thiếu chấm công. <a href="#don-tu">Làm đơn quên chấm công</a></p>`:''}</section>
+  </div><p class="mut sm">Đi muộn ≤ 15 phút (${RULE.lateN} lần đầu) và quên chấm công (${RULE.forgot} lần đầu) trong tháng được tính hợp lệ. Quá hạn mức thì bắt buộc làm đơn.</p>${needBanner(ME(),days.filter(x=>x.ds<=ds))}</section>
   <section class="band"><h2>Những ngày gần đây</h2><table class="stack"><thead><tr><th>Ngày</th><th>Giờ vào</th><th>Giờ ra</th><th class="r">Công</th><th>Ghi chú</th></tr></thead><tbody>${recent.map(x=>{const a=x.info.a||{};return `<tr><td class="nw">${DOW[x.d.getDay()]} ${fd(x.ds)}</td><td>${a.in||'—'}</td><td>${a.out||'—'}</td><td class="r">${cg(x.info.cong)}</td><td><span class="chip ${x.info.cls}">${esc(x.info.label||'—')}</span></td></tr>`}).join('')||'<tr><td colspan="5" class="mut">Chưa có dữ liệu tháng này.</td></tr>'}</tbody></table></section>`;
 };
 
 function reqTable(l){
   if(!l.length)return '<p class="mut">Chưa có đơn nào.</p>';
   return `<table class="stack"><thead><tr>${isMgr()?'<th>Nhân viên</th>':''}<th>Loại đơn</th><th>Ngày</th><th>Chi tiết</th><th>Lý do</th><th>Trạng thái</th><th></th></tr></thead><tbody>${l.map(r=>{
-    const kind=r.kind==='leave'?(r.type==='paid'?'Nghỉ phép có công':'Nghỉ không lương'):r.kind==='early'?'Xin về sớm':'Quên chấm công';
+    const kind=r.kind==='leave'?(r.type==='paid'?'Nghỉ phép có công':'Nghỉ không lương'):r.kind==='early'?'Xin về sớm':r.kind==='late'?'Giải trình đi muộn':'Quên chấm công';
     const date=r.kind==='leave'?(r.from===r.to?fd(r.from):fd(r.from)+' – '+fd(r.to)):fd(r.date);
-    const det=r.kind==='early'?'Về lúc '+r.tout:r.kind==='leave'?(r.from===r.to&&r.part!=='full'?(r.part==='am'?'Buổi sáng (0,5 ngày)':'Buổi chiều (0,5 ngày)'):cg(Object.values(leaveAmt(r)).reduce((a,b)=>a+b,0))+' ngày làm việc'):({in:'Check-in ',out:'Check-out ',both:'Vào – ra '}[r.what]+[r.what!=='out'?r.tin:'',r.what!=='in'?r.tout:''].filter(Boolean).join(' – '));
+    const det=r.kind==='late'?'Giờ vào '+(((S.att[r.emp]||{})[r.date]||{}).in||'—'):r.kind==='early'?'Về lúc '+r.tout:r.kind==='leave'?(r.from===r.to&&r.part!=='full'?(r.part==='am'?'Buổi sáng (0,5 ngày)':'Buổi chiều (0,5 ngày)'):cg(Object.values(leaveAmt(r)).reduce((a,b)=>a+b,0))+' ngày làm việc'):({in:'Check-in ',out:'Check-out ',both:'Vào – ra '}[r.what]+[r.what!=='out'?r.tin:'',r.what!=='in'?r.tout:''].filter(Boolean).join(' – '));
     const s={pending:['warn','Chờ duyệt'],approved:['ok','Đã duyệt'],rejected:['bad','Từ chối']}[r.status];
     const canDecide=isMgr()&&(r.emp!==ME()||isAdmin());
     const act=r.status!=='pending'?'':(canDecide?`<button type="button" class="btn sm ok" data-act="decide" data-st="approved" data-id="${r.id}">Duyệt</button><button type="button" class="btn sm" data-act="decide" data-st="rejected" data-id="${r.id}">Từ chối</button>`:'')+(r.emp===ME()?`<button type="button" class="btn sm" data-act="cancel" data-id="${r.id}">Huỷ đơn</button>`:'');
     return `<tr>${isMgr()?`<td>${esc(empName(r.emp))}</td>`:''}<td>${kind}</td><td class="nw">${date}</td><td>${esc(det)}</td><td>${esc(r.reason)}</td><td><span class="chip ${s[0]}">${s[1]}</span></td><td class="acts">${act}</td></tr>`}).join('')}</tbody></table>`;
 }
 V['don-tu']=()=>{
-  const T=todayS(),{days}=evalMonth(ME(),mkey(T));
-  const miss=days.filter(x=>x.ds<T&&x.info.label.startsWith('Thiếu chấm công')&&!x.info.label.includes('chờ duyệt')).map(x=>x.ds);
+  const T=todayS(),{days}=evalMonth(ME(),mkey(T)),pf=S.prefill||{};
+  const miss=days.filter(x=>x.info.need&&x.info.need.k!=='late').map(x=>x.ds),lates=days.filter(x=>x.info.need&&x.info.need.k==='late').map(x=>x.ds);
   const list=[...S.reqs].sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||b.at.localeCompare(a.at));
   const pend=list.filter(r=>r.status==='pending'&&r.emp!==ME()).length;
-  return `<section class="band"><div class="two">
+  return `${needBanner(ME(),days)?`<section class="band" style="padding-bottom:0">${needBanner(ME(),days)}</section>`:''}<section class="band"><div class="two">
   <form class="card form" id="fLeave"><h2>Đơn xin nghỉ</h2>
     <label>Loại nghỉ<select name="type"><option value="paid">Nghỉ phép có công</option><option value="unpaid">Nghỉ không lương</option></select></label>
     <div class="row"><label>Từ ngày<input type="date" name="from" value="${T}" required></label><label>Đến ngày<input type="date" name="to" value="${T}" required></label></div>
@@ -440,12 +451,18 @@ V['don-tu']=()=>{
     <label>Lý do<textarea name="reason" rows="2" placeholder="Ví dụ: việc gia đình"></textarea></label>
     <p class="note" id="leavePrev"></p><button class="btn pri">Gửi đơn xin nghỉ</button></form>
   <form class="card form" id="fForgot"><h2>Đơn quên chấm công</h2>
-    <label>Ngày quên chấm<input type="date" name="date" value="${miss[miss.length-1]||T}" max="${T}" required></label>
-    ${miss.length?`<p class="mut sm" style="margin:0">Ngày đang thiếu chấm công: ${miss.map(fd).join(', ')}</p>`:''}
+    <label>Ngày quên chấm<input type="date" name="date" value="${pf.k==='forgot'||pf.k==='absent'?pf.d:miss[0]||T}" max="${T}" required></label>
+    ${miss.length?`<p class="mut sm" style="margin:0">Ngày bắt buộc làm đơn: ${miss.map(fd).join(', ')}</p>`:`<p class="mut sm" style="margin:0">Quên chấm công ${RULE.forgot} lần đầu trong tháng được tính hợp lệ, không cần đơn. Từ lần thứ ${RULE.forgot+1} bắt buộc làm đơn.</p>`}
     <label>Quên<select name="what"><option value="in">Quên check-in</option><option value="out">Quên check-out</option><option value="both">Quên cả check-in và check-out</option></select></label>
     <div class="row"><label>Giờ vào thực tế<input type="time" name="tin" value="09:00"></label><label>Giờ ra thực tế<input type="time" name="tout" value="17:30"></label></div>
     <label>Lý do<textarea name="reason" rows="2" placeholder="Ví dụ: điện thoại hết pin"></textarea></label>
     <p class="note" id="forgotPrev"></p><button class="btn pri">Gửi đơn quên chấm công</button></form>
+  <form class="card form" id="fLate"><h2>Đơn giải trình đi muộn</h2>
+    <label>Ngày đi muộn<input type="date" name="date" value="${pf.k==='late'?pf.d:lates[0]||T}" max="${T}" required></label>
+    ${lates.length?`<p class="mut sm" style="margin:0">Ngày bắt buộc làm đơn: ${lates.map(fd).join(', ')}</p>`:''}
+    <label>Lý do<textarea name="reason" rows="2" placeholder="Ví dụ: tắc đường do tai nạn"></textarea></label>
+    <button class="btn pri">Gửi đơn giải trình</button>
+    <p class="mut sm" style="margin:0">Đi muộn tối đa ${RULE.lateMax} phút, ${RULE.lateN} lần đầu trong tháng được tính hợp lệ. Muộn quá ${RULE.lateMax} phút hoặc từ lần thứ ${RULE.lateN+1} bắt buộc làm đơn. Đơn được duyệt thì không tính vi phạm.</p></form>
   <form class="card form" id="fEarly"><h2>Đơn xin về sớm</h2>
     <div class="row"><label>Ngày<input type="date" name="date" value="${T}" min="${T}" required></label><label>Giờ dự kiến về<input type="time" name="time" value="15:30" required></label></div>
     <label>Lý do<textarea name="reason" rows="2" placeholder="Ví dụ: đón con, đi khám"></textarea></label>
@@ -471,24 +488,25 @@ function earlyPrev(){
 function forgotPrev(init){
   const f=$('#fForgot');if(!f)return;const el=f.elements,ds=el.date.value;if(!ds)return;
   const a=(S.att[ME()]||{})[ds]||{};
-  if(init)el.what.value=a.in&&!a.out?'out':!a.in&&a.out?'in':el.what.value;
+  if(init)el.what.value=a.in&&!a.out?'out':!a.in&&a.out?'in':!a.in&&!a.out?'both':el.what.value;
   el.tin.disabled=el.what.value==='out';el.tout.disabled=el.what.value==='in';
-  $('#forgotPrev').textContent=`Ngày ${fd(ds)} đang ghi: vào ${a.in||'--:--'}, ra ${a.out||'--:--'}. Tháng ${+ds.slice(5,7)} đã dùng ${forgotUsed(ME(),mkey(ds))}/${RULE.forgot} lần quên chấm công.`;
+  $('#forgotPrev').textContent=`Ngày ${fd(ds)} đang ghi: vào ${a.in||'--:--'}, ra ${a.out||'--:--'}. Tháng ${+ds.slice(5,7)} đã dùng ${Math.min(evalMonth(ME(),mkey(ds)).st.forgot,RULE.forgot)}/${RULE.forgot} lần quên chấm công.`;
 }
 
 V['bang-cong']=()=>{
   const vw=isAdmin()?S.view:ME(),mk=S.month,{days,st}=evalMonth(vw,mk),[y,m]=mk.split('-').map(Number),lead=(new Date(y,m-1,1).getDay()+6)%7;
-  const sum=[['Công chuẩn',st.std],['Công thực tế',cg(st.cong)],['Phép có công',cg(st.paid)+'/'+RULE.paid],['Muộn trong hạn mức',st.lateOk+'/'+RULE.lateN],['Muộn vi phạm',st.lateBad],['Về sớm không đơn',st.early],['Đơn quên chấm',st.forgot+'/'+RULE.forgot],['Thiếu chấm / vắng',st.missing+' / '+st.absent]];
+  const sum=[['Công chuẩn',st.std],['Công thực tế',cg(st.cong)],['Phép có công',cg(st.paid)+'/'+RULE.paid],['Muộn trong hạn mức',st.lateOk+'/'+RULE.lateN],['Muộn vi phạm',st.lateBad],['Về sớm không đơn',st.early],['Quên chấm công (hợp lệ)',Math.min(st.forgot,RULE.forgot)+'/'+RULE.forgot],['Thiếu chấm / vắng',st.missing+' / '+st.absent]];
   return `<section class="band"><div class="mhead"><button type="button" class="btn" data-act="mon" data-n="-1" aria-label="Tháng trước">‹</button><h2>Bảng công ${m}/${y} · ${esc(empName(vw))}</h2><button type="button" class="btn" data-act="mon" data-n="1" aria-label="Tháng sau">›</button></div>
   ${isAdmin()?`<div class="emc"><span>Số ngày công tháng ${m}/${y} (công thực tế / công chuẩn). Bấm vào tên để xem lịch của người đó.</span><div class="emc-l">${activeEmps().map(e=>{const s=evalMonth(e.id,mk).st;return `<button type="button" class="emp-c${e.id===vw?' on':''}" data-act="viewEmp" data-id="${e.id}" aria-pressed="${e.id===vw}"><span>${esc(e.full_name)}</span><b>${cg(s.cong)}<small>/${s.std}</small></b></button>`}).join('')}</div></div>`:''}
   <div class="sum">${sum.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
+  ${needBanner(vw,days)}
   ${(()=>{const L=days.filter(x=>x.info.late),v=L.filter(x=>!x.info.late.ok).length;return L.length?`<p class="note" style="margin:0 0 12px">⚠ Tháng ${m}/${y} đi muộn <b>${L.length} ngày</b>${v?`, trong đó <b class="badc">${v} ngày vượt hạn mức</b>`:''}. Các ngày đi muộn tô màu vàng trên lịch.</p>`:''})()}
   <div class="cal-h">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<span>${x}</span>`).join('')}</div>
   <div class="cal">${'<div class="cell blank"></div>'.repeat(lead)}${days.map(x=>{const a=x.info.a||{};return `<div class="cell ${x.info.cls}${x.info.sun?' sun':''}${x.info.late?' late':''}" title="${esc(x.info.label)}"><b>${x.d.getDate()}</b>${x.info.late?`<span class="lt${x.info.late.ok?'':' v'}">⚠ ${x.info.late.m}′<i> muộn${x.info.late.ok?'':' · vượt hạn mức'}</i></span>`:''}${a.in||a.out?`<span class="tm">${a.in||'--:--'} – ${a.out||'--:--'}</span>`:''}<span class="lb">${esc(x.info.label)}</span></div>`}).join('')}</div>
   ${(()=>{const L=days.filter(x=>x.info.late);return L.length?`<div class="late-l"><h3>Ngày đi muộn</h3><table class="stack"><thead><tr><th>Ngày</th><th>Giờ vào</th><th class="r">Số phút muộn</th><th>Đánh giá</th></tr></thead><tbody>${L.map(x=>`<tr><td class="nw">${DOW[x.d.getDay()]} ${fd(x.ds)}</td><td>${x.info.a.in}</td><td class="r">${x.info.late.m} phút</td><td><span class="chip ${x.info.late.ok?'warn':'bad'}">${x.info.late.ok?'Trong hạn mức':'Vượt hạn mức'}</span></td></tr>`).join('')}</tbody></table></div>`:''})()}
   ${(()=>{const hs=Object.entries(S.hol).filter(([d])=>d.startsWith(mk)).sort();if(hs.length)return `<div class="holm"><b>Ngày lễ trong tháng:</b>${hs.map(([d,n])=>`<span class="chip hol">${fd(d)} · ${esc(n)}</span>`).join("")}</div>`;const nx=Object.entries(S.hol).filter(([d])=>d>mk+"-31").sort()[0];return nx?`<div class="holm"><span class="mut">Tháng này không có ngày lễ. Ngày lễ tiếp theo:</span><span class="chip hol">${fd(nx[0])}/${nx[0].slice(0,4)} · ${esc(nx[1])}</span><button type="button" class="link" data-act="gotoMonth" data-m="${nx[0].slice(0,7)}">Xem tháng ${+nx[0].slice(5,7)}/${nx[0].slice(0,4)} →</button></div>`:""})()}
   <p class="legend"><span class="chip ok">Đúng giờ</span><span class="chip warn">Đi muộn (⚠ số phút)</span><span class="chip bad">Vi phạm, thiếu công</span><span class="chip leave">Nghỉ phép</span><span class="chip now">Đang làm</span><span class="chip hol">Nghỉ lễ, Tết (1 công)</span><span class="chip off">Chủ nhật nghỉ</span></p></section>
-  ${isAdmin()?`<section class="band"><h2>Tổng hợp tháng ${m}/${y}</h2><div class="scroll"><table><thead><tr><th>Nhân viên</th><th>Team</th><th class="r">Công</th><th class="r">Phép</th><th class="r">Muộn hạn mức</th><th class="r">Muộn vi phạm</th><th class="r">Về sớm</th><th class="r">Đơn quên chấm</th><th class="r">Thiếu / vắng</th></tr></thead><tbody>${activeEmps().map(e=>{const s=evalMonth(e.id,mk).st;return `<tr><td>${esc(e.full_name)}</td><td>${esc(e.team)}</td><td class="r">${cg(s.cong)}/${s.std}</td><td class="r">${cg(s.paid)}/${RULE.paid}</td><td class="r">${s.lateOk}/${RULE.lateN}</td><td class="r ${s.lateBad?'badc':''}">${s.lateBad}</td><td class="r ${s.early?'badc':''}">${s.early}</td><td class="r">${s.forgot}/${RULE.forgot}</td><td class="r ${s.missing+s.absent?'badc':''}">${s.missing} / ${s.absent}</td></tr>`}).join('')}</tbody></table></div></section>`:''}`;
+  ${isAdmin()?`<section class="band"><h2>Tổng hợp tháng ${m}/${y}</h2><div class="scroll"><table><thead><tr><th>Nhân viên</th><th>Team</th><th class="r">Công</th><th class="r">Phép</th><th class="r">Muộn hạn mức</th><th class="r">Muộn vi phạm</th><th class="r">Về sớm</th><th class="r">Quên chấm</th><th class="r">Thiếu / vắng</th></tr></thead><tbody>${activeEmps().map(e=>{const s=evalMonth(e.id,mk).st;return `<tr><td>${esc(e.full_name)}</td><td>${esc(e.team)}</td><td class="r">${cg(s.cong)}/${s.std}</td><td class="r">${cg(s.paid)}/${RULE.paid}</td><td class="r">${s.lateOk}/${RULE.lateN}</td><td class="r ${s.lateBad?'badc':''}">${s.lateBad}</td><td class="r ${s.early?'badc':''}">${s.early}</td><td class="r">${s.forgot}/${RULE.forgot}</td><td class="r ${s.missing+s.absent?'badc':''}">${s.missing} / ${s.absent}</td></tr>`}).join('')}</tbody></table></div></section>`:''}`;
 };
 
 function tcard(t,ci,now){
@@ -678,6 +696,7 @@ const acts={
   hideInstall:()=>{store.set('agm-hide-install','1');render()},
   holYear:d=>{S.holYear=d.y;render()},
   gotoMonth:d=>{S.month=d.m;refresh()},
+  needDon:d=>{S.prefill={k:d.k,d:d.d,w:d.w};if(location.hash==='#don-tu')render();else location.hash='don-tu';setTimeout(()=>{const f=$(d.k==='late'?'#fLate':'#fForgot');if(f){f.scrollIntoView({behavior:'smooth',block:'start'});const r=f.elements.reason;if(r)r.focus()}},120)},
   viewEmp:d=>{if(isAdmin()){S.view=d.id;render()}},
   applyUpdate:()=>{location.replace(location.pathname+'?v='+Date.now()+location.hash)},
   holDel:async d=>{if(confirmTwice('h'+d.d)&&await run(sb.from('holidays').delete().eq('d',d.d),'Đã xoá ngày lễ'))refresh()},
@@ -709,8 +728,9 @@ const subs={
     const r=await run(sb.auth.signUp({email:v.email.trim(),password:v.password,options:{data:{code:v.code.trim().toUpperCase()},emailRedirectTo:APP_URL}}));
     if(!r)return;if(r.session){toast('Kích hoạt thành công!');S.view=null;await refresh()}else{S.authTab='login';render();toast('Đã kích hoạt. Mở email, bấm link xác nhận của Supabase, rồi đăng nhập bằng mật khẩu vừa đặt.',1)}},
   fLeave:async f=>{const v=Object.fromEntries(new FormData(f));if(await run(sb.rpc('submit_leave',{p_type:v.type,p_from:v.from,p_to:v.to,p_part:v.part||'full',p_reason:v.reason}),'Đã gửi đơn xin nghỉ, chờ quản lý duyệt'))refresh()},
+  fLate:async f=>{const v=Object.fromEntries(new FormData(f));if(!v.reason.trim())return toast('Hãy ghi lý do đi muộn');if(await run(sb.rpc('submit_late',{p_date:v.date,p_reason:v.reason}),'Đã gửi đơn giải trình đi muộn, chờ duyệt')){S.prefill=null;refresh()}},
   fEarly:async f=>{const v=Object.fromEntries(new FormData(f));if(await run(sb.rpc('submit_early',{p_date:v.date,p_time:v.time,p_reason:v.reason}),'Đã gửi đơn xin về sớm, chờ quản lý duyệt'))refresh()},
-  fForgot:async f=>{const v=Object.fromEntries(new FormData(f));if(await run(sb.rpc('submit_forgot',{p_date:v.date,p_what:v.what,p_in:v.what!=='out'?v.tin||null:null,p_out:v.what!=='in'?v.tout||null:null,p_reason:v.reason}),'Đã gửi đơn quên chấm công'))refresh()},
+  fForgot:async f=>{const v=Object.fromEntries(new FormData(f));if(await run(sb.rpc('submit_forgot',{p_date:v.date,p_what:v.what,p_in:v.what!=='out'?v.tin||null:null,p_out:v.what!=='in'?v.tout||null:null,p_reason:v.reason}),'Đã gửi đơn quên chấm công')){S.prefill=null;refresh()}},
   fTask:async f=>{const v=Object.fromEntries(new FormData(f));const dl=new Date(v.dl);if(!v.title.trim()||isNaN(dl))return toast('Hãy nhập tên việc và hạn chót');
     if(await run(sb.from('tasks').insert({title:v.title.trim(),type:v.type,emp_id:v.emp,deadline:dl.toISOString(),target:Math.max(1,+v.target||1),prio:v.prio,created_by:ME()}),'Đã giao việc cho '+empName(v.emp)))refresh()},
   fProj:async f=>{const v=Object.fromEntries(new FormData(f));if(!v.name.trim())return toast('Hãy nhập tên dự án');
