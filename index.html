@@ -3,7 +3,7 @@
 <title>Chấm công AG MEDIA</title>
 <meta name="claude:search" content="Ứng dụng web chấm công bằng GPS có đăng nhập và phân quyền nhân viên, quản lý, admin. Nhân viên check-in, check-out trong bán kính văn phòng, gửi đơn xin nghỉ và đơn quên chấm công; quản lý duyệt đơn, giao việc có deadline, theo dõi dự án affiliate và video; admin tạo tài khoản bằng mã kích hoạt. Giao diện trắng và xanh dương, giống phần mềm HR timesheet.">
 <meta name="theme-color" content="#1d2bd8">
-<meta name="app-build" content="2026121402">
+<meta name="app-build" content="2026121403">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -267,7 +267,7 @@ async function loadAll(){
   const q=await Promise.all([
     sb.from('settings').select('*').eq('id',1).maybeSingle(),
     sb.from('employees').select('id,full_name,email,phone,role,team,active,device_id,auth_id,created_at').order('full_name'),
-    sb.from('attendance').select('emp_id,work_date,check_in,check_out').gte('work_date',f).lte('work_date',t),
+    sb.from('attendance').select('emp_id,work_date,check_in,check_out,device_id').gte('work_date',f).lte('work_date',t),
     sb.from('requests').select('*').order('created_at',{ascending:false}),
     sb.from('tasks').select('*'),
     sb.from('projects').select('*'),
@@ -279,7 +279,7 @@ async function loadAll(){
   S.cfg={lat:s.lat,lng:s.lng,radius:s.radius,applyT:s.apply_target,videoT:s.video_target};
   S.emps=q[1].data;
   if(!S.emps.some(e=>e.id===S.view))S.view=S.self.id;
-  S.att={};for(const a of q[2].data){(S.att[a.emp_id]??={})[a.work_date]={in:vnHM(a.check_in),out:vnHM(a.check_out)}}
+  S.att={};for(const a of q[2].data){(S.att[a.emp_id]??={})[a.work_date]={in:vnHM(a.check_in),out:vnHM(a.check_out),adm:a.device_id==='ADMIN-BU-CONG'}}
   S.reqs=q[3].data.map(r=>({id:r.id,emp:r.emp_id,kind:r.kind,type:r.leave_type,from:r.date_from,to:r.date_to,part:r.part||'full',date:r.kind==='early'?r.date_from:r.forgot_date,what:r.what,tin:(r.t_in||'').slice(0,5),tout:(r.t_out||'').slice(0,5),reason:r.reason,status:r.status,at:(r.created_at||'').slice(0,10)}));
   S.tasks=q[4].data.map(t=>({id:t.id,title:t.title,type:t.type,emp:t.emp_id,dl:Date.parse(t.deadline),target:t.target,done:t.done,col:t.col,prio:t.prio}));
   S.projects=q[5].data.map(p=>({id:p.id,name:p.name,plat:p.plat,niche:p.niche,comm:p.comm,applied:p.applied,status:p.status,approvedAt:p.approved_at||'',link:p.link||'',emp:p.emp_id}));
@@ -327,6 +327,7 @@ function evalMonth(emp,mk){
           else{st.missing++;notes.unshift(pendingForgot(emp,ds)?'Thiếu chấm công · đơn chờ duyệt':'Thiếu chấm công');cls='bad';cong=0}
         }
         if(a.fixed)notes.push('đã bổ sung qua đơn');
+        if(a.adm)notes.push('Admin bù công');
         info={cls,label:notes.join(' · ')||'Đúng giờ',cong,a};
       }
     }
